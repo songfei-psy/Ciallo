@@ -36,17 +36,18 @@ python3 -B -m unittest discover -s tests
 bash packaging/build.sh
 ```
 
-脚本逐步执行离线测试、依赖校验、编译、打包、解包核对和本机架构自检。每次使用新的构建目录，默认输出在 `dist/时间戳/release`。也可给脚本指定新的输出目录。三个安装包与 SHA256SUMS.txt 一起发布。应用只进行本地临时签名，脚本不含签名证书或公证凭据。
+脚本逐步执行离线测试、依赖校验、编译、打包、解包核对和本机架构自检。每次使用新的构建目录，默认输出在 `dist/时间戳/release`。也可给脚本指定新的输出目录。三个 PKG 和一个 Apple 芯片 DMG 与 SHA256SUMS.txt 一起发布。应用只进行本地临时签名，脚本不含签名证书或公证凭据。
 
 - [dependencies.json](../packaging/dependencies.json) 记录官方组件地址和 SHA-256。只升级网页适配代码时，可以把 CIALLO_PAYLOAD 设置为上一次已验证构建目录中 payload 的绝对路径，再运行构建。不要传入个人应用数据或浏览器配置目录。
 - [runtime.py](../packaging/runtime.py) 准备双架构 Python、Playwright 驱动和专用浏览器。升级 Playwright 时同时核对 Firefox、Chromium 的构建号、两种芯片的驱动和 [组件声明](../packaging/Notices/Components.txt)。同步更新打包检查及 selftest.py。
-- [mac/build.sh](../mac/build.sh) 编译 SwiftUI 界面，组装独立应用。[package.py](../packaging/package.py) 分别生成通用、Apple 芯片和 Intel 三个包。[verify.py](../packaging/verify.py) 比较源码及解包内容并在当前架构执行离线检查。
+- [mac/build.sh](../mac/build.sh) 编译 SwiftUI 界面，组装独立应用。[package.py](../packaging/package.py) 生成通用、Apple 芯片和 Intel 三个 PKG，并将已签名的同一份 Apple 芯片应用封装为只读 DMG。PKG 的欢迎和完成页使用系统默认界面。[verify.py](../packaging/verify.py) 比较源码及解包内容，挂载 DMG 并复制应用，在推出镜像后核对应用内容并在本机架构执行离线检查。
+- 发布工作流会在临时 Apple 芯片 Mac 上实际安装 PKG 并运行离线自检。本地构建不会向「应用程序」目录安装软件。排查安装器空白时，记录芯片、系统版本、文件名和校验值，分开检查安装窗口、安装结果和首次启动。
 
 ## 发布与升级
 
 版本号在 mac/Info.plist 的 CFBundleShortVersionString，内部构建号在 CFBundleVersion。迭代时递增构建号，核对 VideoPage.swift 与 SheetSettings.swift 中的后台副本升级判定。更新网站适配器后要确认已启用的后台也运行新版，保留计划权限、日期和去重记录。不要直接覆盖用户的日历、数据库或钥匙串。
 
-只在 GitHub Releases 放安装包。用全新的 Git 标签发布新版本，保留既有版本与校验文件。更新 README 下载链接，在两种芯片上分别验收。可用以下命令核对下载的三个安装包。
+只在 GitHub Releases 放安装包。用全新的 Git 标签发布新版本，保留既有版本与校验文件。更新 README 下载链接，在两种芯片上分别验收。可用以下命令核对下载的全部发布文件。
 
 ```bash
 shasum -a 256 -c SHA256SUMS.txt
