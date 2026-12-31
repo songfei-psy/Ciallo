@@ -1,0 +1,38 @@
+{
+  "psf.pkg": {
+    "url": "https://www.python.org/ftp/python/3.13.17/python-3.13.17-macos11.pkg",
+    "sha256": "3053592af66128269efab37fe7851a4894920b27c442aeec99ce4d34d17c07e3"
+  },
+  "ff1589-x64.zip": {
+    "url": "https://cdn.playwright.dev/dbazure/download/playwright/builds/firefox/1589/firefox-mac.zip",
+    "sha256": "07b3298c2a51fdc8a7cb3816345f19005166f577b389df193c2f806468ec036c"
+  },
+  "ff1589-arm64.zip": {
+    "url": "https://cdn.playwright.dev/dbazure/download/playwright/builds/firefox/1589/firefox-mac-arm64.zip",
+    "sha256": "1d48210153238e1bee32531866cb920199d3acadc88abe8e17f3a8bdea9392e1"
+  },
+  "ch1260-x64.zip": {
+    "url": "https://storage.googleapis.com/chrome-for-testing-public/161.0.8219.4/mac-x64/chrome-headless-shell-mac-x64.zip",
+    "sha256": "92462e2436870bcefffb92ddcfc02d3f6132cd121761d48aa97819ba984b321a"
+  },
+  "ch1260-arm64.zip": {
+    "url": "https://storage.googleapis.com/chrome-for-testing-public/161.0.8219.4/mac-arm64/chrome-headless-shell-mac-arm64.zip",
+    "sha256": "e83e1a940a6cda44cdc72a07c85da0452997723018761cf560de28cb7d3535c7"
+  },
+  "greenlet-3.5.6-cp313-cp313-macosx_11_0_universal2.whl": {
+    "url": "https://files.pythonhosted.org/packages/f1/a1/e720a38852366c589e1a46cf570b886507ad2cf591050c203365638baab0/greenlet-3.5.6-cp313-cp313-macosx_11_0_universal2.whl",
+    "sha256": "f96f0e30b5a95c7631b12bfe214cbc90ec8fe8cfa36920596c10514a65743519"
+  },
+  "certifi-2026.11.20-py3-none-any.whl": {
+    "url": "https://files.pythonhosted.org/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl",
+    "sha256": "7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f"
+  },
+  "playwright-1.66.1-py3-none-macosx_11_0_arm64.whl": {
+    "url": "https://files.pythonhosted.org/packages/83/95/b4dcab5f199128fe8fadd86e9c28bffdd4125f81a380d1e6da8a9f422980/playwright-1.66.1-py3-none-macosx_11_0_arm64.whl",
+    "sha256": "b39d82771387f78de4e8af24663dfe2f521951c0438e2d99288e0a4d4c7585a3"
+  },
+  "playwright-1.66.1-py3-none-macosx_11_0_universal2.whl": {
+    "url": "https://files.pythonhosted.org/packages/72/57/2ae47f1c7b450c7adba8bb8211c60a191b3f37b32aa78f5c60692350ff81/playwright-1.66.1-py3-none-macosx_11_0_universal2.whl",
+    "sha256": "2d92ed205953b6b32005e1a75a1dd73c3a29963ae319bd110e0222bf91c787a5"
+  }
+}

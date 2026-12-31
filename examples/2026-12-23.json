@@ -1,0 +1,12 @@
+{
+  "source": "",
+  "read_on": "2026-12-30",
+  "roster": [
+    ["2026.12.23", "示例同学甲", "文献汇报"],
+    ["2026.12.30", "示例同学乙", "文献汇报"]
+  ],
+  "papers": [
+    ["2026.12.23", "示例同学甲", "Meta–decision-making in hierarchical planning", "https://www.science.org/doi/10.1126/science.aeg1460"]
+  ],
+  "example_meeting_id": "000000000"
+}

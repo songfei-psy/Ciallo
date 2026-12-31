@@ -1,0 +1,51 @@
+name: Build and publish Ciallo
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ciallo-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: >-
+      github.repository == 'songfei-psy/Ciallo' &&
+      (github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' ||
+       (github.ref == 'refs/heads/main' && github.event.created))
+    runs-on: macos-15
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' mac/Info.plist)"
+          [[ "$version" =~ ^[0-9]+(\.[0-9]+)+$ ]]
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            [[ "$GITHUB_REF_NAME" == "v$version" ]]
+          else
+            [[ "$GITHUB_REF_NAME" == main && "$version" == 1.0 ]]
+          fi
+          echo "TAG=v$version" >> "$GITHUB_ENV"
+      - name: Test, build and verify all three installers
+        run: bash packaging/build.sh "$RUNNER_TEMP/ciallo"
+      - name: Publish release with checksums
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/ciallo/release"
+          shasum -a 256 -c SHA256SUMS.txt
+          gh release create "$TAG" ./*.pkg SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Ciallo $TAG · macOS" --notes-file "$GITHUB_WORKSPACE/docs/release.md"

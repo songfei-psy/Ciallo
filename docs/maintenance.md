@@ -1,0 +1,55 @@
+# 网站适配与版本发布
+
+## 优先定位故障
+
+| 出现问题的位置 | 优先检查 | 可复现的离线测试 |
+| --- | --- | --- |
+| 腾讯文档读不到日期、表头或题目 | [sheet.py](../ccnn/sheet.py) 的 Grid、select_header、read_grid、read_page | test_single_sheet、test_sheet_settings |
+| 通知排版、个人进展、文献下载 | [notice.py](../ccnn/notice.py)、[papers.py](../ccnn/papers.py) | test_assistant |
+| 北大线下会议室登录、房间、日期、表单 | [portal.py](../ccnn/portal.py) 负责网页，[rooms.py](../ccnn/rooms.py) 负责计划与记录 | test_rooms、test_room_form、test_room_choices |
+| 交我办云视频 | [sjtu.py](../ccnn/sjtu.py) 的登录、记录查询、prefill、submit | test_video、test_platform_switch |
+| 北大腾讯会议网页或资源申请 | [pku.py](../ccnn/pku.py) 的 fill_meeting、choose_capacity、fill_school、verify_school | test_pku_video、test_pku_dates、test_pku_capacity、test_pku_windows |
+| 线上平台切换、跨账号冲突 | [video.py](../ccnn/video.py)、[VideoPage.swift](../mac/VideoPage.swift) | test_platform_switch、test_dashboard |
+| 会前两天生成、同日去重、异常恢复 | [automation.py](../ccnn/automation.py)、[Agent.swift](../mac/Agent.swift) | test_automation、test_dashboard |
+
+界面通过 [main.swift](../mac/main.swift) 调用 [worker.py](../worker.py)，每次进程通过标准输入输出传递一条 JSON 请求和响应。检查数据流时先看 operation，再定位各模块的 dispatch。不要把调试日志写入标准输出。
+
+## 网站更新后的最短路径
+
+1. 先用只读核对确定出错阶段。区分登录过期、网络不可达、表头改变、控件定位失败、平台拒绝提交。给错误状态留出人工确认路径，不能把未读到列表当作空闲。
+2. 把脱敏后的表头、列表文本或模拟控件写入相应测试。先复现问题，再只改对应的网页适配代码。不要提交真实排期、网页完整快照、身份信息或浏览器会话。
+3. 用 Python 3.10 以上版本在仓库根目录执行离线回归。以下命令分别运行北大线上专项测试和全量测试。
+
+```bash
+python3 -B -m unittest discover -s tests -p 'test_pku*.py'
+python3 -B -m unittest discover -s tests
+```
+
+4. 在 Mac 上实测「本机自检 → 只读核对 → 单场预填」。腾讯文档可单独运行「检查格式」。预填不会提交申请，但第三方平台可能保留输入。正式预约和取消操作单独取得管理员确认。
+5. 特别检查同一时段已有预约、登录状态失效、提交后响应中断、资源锁定待审。线上会议已创建但资源未锁定时先核对既有会议号，避免重复创建。
+
+## 在 Mac 上重新构建
+
+需要 macOS 14 以上、包含 Swift 编译器的 Apple 开发工具、Python 3.10 以上、网络和足够的临时空间。发行版使用的解释器与开发工具互相独立。
+
+```bash
+bash packaging/build.sh
+```
+
+脚本逐步执行离线测试、依赖校验、编译、打包、解包核对和本机架构自检。每次使用新的构建目录，默认输出在 `dist/时间戳/release`。也可给脚本指定新的输出目录。三个安装包与 SHA256SUMS.txt 一起发布。应用只进行本地临时签名，脚本不含签名证书或公证凭据。
+
+- [dependencies.json](../packaging/dependencies.json) 记录官方组件地址和 SHA-256。只升级网页适配代码时，可以把 CIALLO_PAYLOAD 设置为上一次已验证构建目录中 payload 的绝对路径，再运行构建。不要传入个人应用数据或浏览器配置目录。
+- [runtime.py](../packaging/runtime.py) 准备双架构 Python、Playwright 驱动和专用浏览器。升级 Playwright 时同时核对 Firefox、Chromium 的构建号、两种芯片的驱动和 [组件声明](../packaging/Notices/Components.txt)。同步更新打包检查及 selftest.py。
+- [mac/build.sh](../mac/build.sh) 编译 SwiftUI 界面，组装独立应用。[package.py](../packaging/package.py) 分别生成通用、Apple 芯片和 Intel 三个包。[verify.py](../packaging/verify.py) 比较源码及解包内容并在当前架构执行离线检查。
+
+## 发布与升级
+
+版本号在 mac/Info.plist 的 CFBundleShortVersionString，内部构建号在 CFBundleVersion。迭代时递增构建号，核对 VideoPage.swift 与 SheetSettings.swift 中的后台副本升级判定。更新网站适配器后要确认已启用的后台也运行新版，保留计划权限、日期和去重记录。不要直接覆盖用户的日历、数据库或钥匙串。
+
+只在 GitHub Releases 放安装包。用全新的 Git 标签发布新版本，保留既有版本与校验文件。更新 README 下载链接，在两种芯片上分别验收。可用以下命令核对下载的三个安装包。
+
+```bash
+shasum -a 256 -c SHA256SUMS.txt
+```
+
+仓库的 release 工作流会在创建主分支时构建 V1.0。普通代码推送不会发布。以后确认测试完成后，推送与版本号一致的 v 开头标签即可触发构建。工作流不会覆盖同名 Release。手动运行主分支的入口仅用于首次 V1.0 发布。

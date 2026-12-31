@@ -1,0 +1,25 @@
+Ciallo 1.0 · macOS 14+ · arm64 and x86_64
+Third-party software
+
+CPython 3.13.17 from python.org. Private installation with paths relocated to this application.
+The standard library, OpenSSL 3.5.9 and Python installer notices accompany the runtime.
+The interpreter does not install or modify system Python.
+https://www.python.org/downloads/release/python-31317/
+https://www.openssl.org/source/
+
+Playwright 1.66.1 for Python, with the two platform-specific Node.js executables combined
+into a universal binary, greenlet 3.5.6 and certifi 2026.11.20. Licenses are included
+with the respective distributions under runtime/lib/python3.13/site-packages.
+https://github.com/microsoft/playwright-python/tree/v1.66.1
+https://github.com/microsoft/playwright/tree/v1.66.1
+
+Playwright Firefox build 1589 (162.0.1). Mozilla Public License 2.0 and included notices.
+Upstream source and patches are available at
+https://github.com/microsoft/playwright/tree/v1.66.1/browser_patches/firefox
+https://archive.mozilla.org/pub/firefox/releases/162.0.1/source/
+The browser's about:license page contains its complete third-party notices.
+
+Chromium headless shell build 1260 (161.0.8219.4).
+See LICENSE.headless_shell and ABOUT inside each browser directory.
+https://chromium.googlesource.com/chromium/src/+/refs/tags/161.0.8219.4
+The bundled browsers are used only for Ciallo's website features.
