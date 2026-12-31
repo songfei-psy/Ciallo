@@ -14,7 +14,7 @@ jobs:
     if: >-
       github.repository == 'songfei-psy/Ciallo' &&
       (github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' ||
-       (github.ref == 'refs/heads/main' && github.event.created))
+       (github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, '[release] ')))
     runs-on: macos-15
     timeout-minutes: 45
     permissions:

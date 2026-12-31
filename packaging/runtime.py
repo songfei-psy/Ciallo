@@ -8,7 +8,7 @@ psf=tmp/'psf/Python_Framework.pkg/Payload/Versions/3.13'
 dest=D/'payload'
 rt=dest/'runtime'
 v='3.13'
-def run(*args):return subprocess.check_output(list(map(str,args)),text=True,stderr=subprocess.STDOUT)
+def run(*args):return subprocess.check_output(list(map(str,args)),text=True)
 def sign(f):run('codesign','--force','--sign','-',f)
 def copy(f,g):
  g.parent.mkdir(exist_ok=True,parents=True)
@@ -25,10 +25,13 @@ def archive(src,name):
   f.chmod(0o755 if entry.filename.endswith('/node') else 0o644)
 def relocate(f):
  a=[]
- for line in run("otool","-L",f).splitlines()[1:]:
+ # install_name_tool applies changes to both slices. Xcode may list each dependency twice.
+ seen=set()
+ for line in run("otool","-arch","all","-L",f).splitlines()[1:]:
   dep=line.strip().split(' (compatibility')[0]
   fw='/Library/Frameworks/Python.framework/Versions/3.13/'
-  if not dep.startswith(fw):continue
+  if not dep.startswith(fw) or dep in seen:continue
+  seen.add(dep)
   target=rt/dep[len(fw):]
   assert target.is_file(),dep
   ref='@loader_path/'+os.path.relpath(target,f.parent)
