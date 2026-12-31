@@ -1,6 +1,9 @@
 """The graphical installer should never require external welcome documents."""
 from pathlib import Path
+import importlib.util
 import plistlib
+import tempfile
+from unittest.mock import patch
 import unittest
 from xml.etree import ElementTree as ET
 
@@ -25,3 +28,44 @@ class InstallerTests(unittest.TestCase):
     def test_installer_minimum_matches_drag_and_drop_app(self):
         info = plistlib.loads((ROOT / "mac/Info.plist").read_bytes())
         self.assertEqual(self.dist.find(".//os-version").attrib["min"], info["LSMinimumSystemVersion"])
+
+
+class DiskImageTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location("disk_image", ROOT / "packaging/disk_image.py")
+        cls.image = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.image)
+
+    def test_native_checks_run_for_both_universal_architectures(self):
+        for arch, expected in (("arm64", {"AppleSilicon", "Universal"}),
+                               ("x86_64", {"Intel", "Universal"})):
+            with self.subTest(arch=arch):
+                self.assertEqual({label for label, cpus in self.image.ARCHS.items() if arch in cpus}, expected)
+
+    def test_release_requires_matching_pairs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder)
+            for label in ("AppleSilicon", "Intel", "Universal"):
+                for suffix in ("pkg", "dmg"):
+                    (out / f"Ciallo-Mac-2.0-{label}.{suffix}").touch()
+            self.image.check_inventory(out, "2.0")
+            (out / "Ciallo-Mac-2.0-Intel.dmg").rename(out / "Ciallo-Mac-1.9-Intel.dmg")
+            with self.assertRaises(ValueError):
+                self.image.check_inventory(out, "2.0")
+
+    def test_image_has_app_and_applications_link(self):
+        def simulate(*args, **kwargs):
+            if args[0] == "/usr/bin/ditto":
+                Path(args[2]).mkdir()
+            elif args[0:2] == ("hdiutil", "create"):
+                stage = Path(args[args.index("-srcfolder") + 1])
+                self.assertEqual({f.name for f in stage.iterdir()}, {"Applications", "Ciallo.app"})
+                self.assertEqual((stage / "Applications").readlink(), Path("/Applications"))
+                self.assertIn("UDZO", args)
+                Path(args[-1]).touch()
+        with tempfile.TemporaryDirectory() as folder, patch.object(self.image, "run", simulate):
+            out = Path(folder)
+            (out / "Ciallo.app").mkdir()
+            self.image.create_disk_image(out / "Ciallo.app", out / "test.dmg")
+            self.assertTrue((out / "test.dmg").is_file())

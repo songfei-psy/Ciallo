@@ -1,5 +1,6 @@
 """Check the actual expanded installers without reading user data or school accounts."""
 from pathlib import Path
+from disk_image import check_inventory, verify_disk_image
 import subprocess as sp, sys, os, platform, plistlib, json, hashlib, tempfile, xml.etree.ElementTree as ET
 
 D=Path(sys.argv[1]).resolve()
@@ -62,29 +63,10 @@ def check(cpu,label,architectures):
             assert '验证并保存' in call(dict(operation='read',day='2026-12-23'))['error']
     checksum(product)
     print(label,product.stat().st_size,'OK',flush=True)
-    if cpu == 'arm64':
-        check_disk_image(product.with_suffix('.dmg'), app)
-
-
-def check_disk_image(image, reference):
-    """Exercise the actual read-only image and the copy a Finder user would make."""
-    run('hdiutil', 'verify', image)
+    image = product.with_suffix('.dmg')
     with tempfile.TemporaryDirectory() as work:
-        mount = Path(work) / 'volume'
-        copy = Path(work) / 'Ciallo.app'
-        run('hdiutil', 'attach', '-readonly', '-nobrowse', '-mountpoint', mount, image)
-        try:
-            assert os.readlink(mount / 'Applications') == '/Applications'
-            run('/usr/bin/ditto', mount / 'Ciallo.app', copy)
-        finally:
-            run('hdiutil', 'detach', mount)
-        run('diff', '-qr', reference, copy)
-        run('codesign', '--verify', '--deep', '--strict', copy)
-        if platform.machine() == 'arm64':
-            sp.run([copy / 'Contents/MacOS/CCNN', '--check-worker', '--browsers'],
-                   timeout=120, check=True)
+        verify_disk_image(image, app, label, Path(work) / 'Ciallo.app')
     checksum(image)
-    print(image.name, 'verified, mounted and copied successfully', flush=True)
 
 
 def checksum(product):
@@ -98,5 +80,6 @@ if __name__=='__main__':
     if not __debug__:raise RuntimeError('Verification needs assertions')
     for args in [('arm64','AppleSilicon','arm64'),('universal','Universal','arm64,x86_64'),('x86_64','Intel','x86_64')]:
         check(*args)
-    assert len(list(out.glob('*.pkg')))==3 and len(list(out.glob('*.dmg')))==1
+    check_inventory(out, version)
     (out/'SHA256SUMS.txt').write_text('\n'.join(checks)+'\n')
+    (out/'SHA256SUMS-DMG.txt').write_text(''.join(line + '\n' for line in checks if line.endswith('.dmg')))
