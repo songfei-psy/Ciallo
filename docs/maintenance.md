@@ -4,8 +4,8 @@
 
 | 出现问题的位置 | 优先检查 | 可复现的离线测试 |
 | --- | --- | --- |
-| 腾讯文档读不到日期、表头或题目 | [sheet.py](../ccnn/sheet.py) 的 Grid、select_header、read_grid、read_page | test_single_sheet、test_sheet_settings |
-| 通知排版、个人进展、文献下载 | [notice.py](../ccnn/notice.py)、[papers.py](../ccnn/papers.py) | test_assistant |
+| 腾讯文档读不到日期、表头或题目 | [sheet.py](../ccnn/sheet.py) 的 Grid、select_header、read_grid、read_page | test_single_sheet、test_multi_paper、test_sheet_settings |
+| 通知排版、个人进展、文献下载 | [notice.py](../ccnn/notice.py)、[papers.py](../ccnn/papers.py) | test_assistant、test_multi_paper |
 | 北大线下会议室登录、房间、日期、表单 | [portal.py](../ccnn/portal.py) 负责网页，[rooms.py](../ccnn/rooms.py) 负责计划与记录 | test_rooms、test_room_form、test_room_choices |
 | 交我办云视频 | [sjtu.py](../ccnn/sjtu.py) 的登录、记录查询、prefill、submit | test_video、test_platform_switch |
 | 北大腾讯会议网页或资源申请 | [pku.py](../ccnn/pku.py) 的 fill_meeting、choose_capacity、fill_school、verify_school | test_pku_video、test_pku_dates、test_pku_capacity、test_pku_windows |
@@ -52,4 +52,4 @@ bash packaging/build.sh
 shasum -a 256 -c SHA256SUMS.txt
 ```
 
-V1.0 首发可通过主分支上以 `[release] ` 开头的发布提交触发。普通代码推送不会发布。以后确认测试完成后，推送与版本号一致的 v 开头标签即可触发构建。工作流不会覆盖同名 Release。手动运行主分支的入口仅用于首次 V1.0 发布。
+可以推送与版本号一致的 v 开头标签，或在主分支推送以 `[release] ` 开头的发布提交。普通代码推送不会发布。工作流核对版本号并完成三个安装包的检查后，再创建对应标签和 Release，不覆盖同名版本。

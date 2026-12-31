@@ -260,13 +260,13 @@ struct SettingsPage:View {
                         .type(12,amber).fixedSize(horizontal:false,vertical:true)
                     Spacer()
                     if !m.sheetChanged {
-                        Act("同步读取规则","arrow.triangle.2.circlepath",.small){m.checkSheet(save:true)}
+                        Act("同步读取规则","arrow.triangle.2.circlepath",.small){m.syncReader()}
                     }
                 }
             }
             Rule()
             KeyValue("汇报名单","只填实际开会的日期。没有排期的周自动跳过，保留已有预约。")
-            KeyValue("备注","文献汇报填完整题目。个人进展不读取备注，也不下载 PDF。")
+            KeyValue("备注","文献汇报从备注栏开始，每格填一篇完整题目，向右连续填写，遇空格停止。个人进展无需题目，不下载 PDF。")
             Act("回放 12 月 23 日样例","play.circle",.link){m.example()}
         }.panel(19)
         VStack(alignment:.leading,spacing:16){

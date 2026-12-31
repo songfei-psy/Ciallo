@@ -35,7 +35,7 @@ jobs:
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             [[ "$GITHUB_REF_NAME" == "v$version" ]]
           else
-            [[ "$GITHUB_REF_NAME" == main && "$version" == 1.0 ]]
+            [[ "$GITHUB_REF_NAME" == main ]]
           fi
           echo "TAG=v$version" >> "$GITHUB_ENV"
       - name: Test, build and verify all three installers

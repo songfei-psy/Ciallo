@@ -20,7 +20,7 @@ enum SheetSettings {
 }
 
 extension Scheduler {
-    private static let rosterBuild = 10
+    static let rosterBuild = 24
     var sheetFile:URL {base.appendingPathComponent("sheet.json")}
     func runnerBuild(_ bundle:URL) throws -> Int {
         let info=try Data(contentsOf:bundle.appendingPathComponent("Contents/Info.plist"))
@@ -59,7 +59,7 @@ extension Scheduler {
         if cfg.flag("enabled") {
             guard owns(cfg) else{throw SheetError.upgrade}
             let installed=runner(cfg.s("revision"))
-            // Bring older copies up to the date-based reader. Replace only our own registered
+            // Bring older copies up to the multi-paper reader. Replace only our own registered
             // private copy, atomically, without bootstrapping or running a job.
             if try runnerBuild(installed)<Self.rosterBuild {
                 let staging=base.appendingPathComponent(".sheet-update-"+UUID().uuidString+".app")
@@ -99,6 +99,25 @@ extension Model {
             }catch{self.message("模板未保存，请检查文件名和目录权限。",true)}
         }
     }
+    // Refresh only the registered helper. The URL, revision and cached notices
+    // must survive an upgrade, even when the spreadsheet is offline.
+    func syncReader(){
+        guard !busy, !sheetChanged, validConfig(), agent.legacySheetRunner else{return}
+        let scheduler=agent, existing=config
+        task("正在同步后台读取规则…",work:{
+            do{
+                try scheduler.upgradeReader(existing)
+                return ["saved":true]
+            }catch Scheduler.SheetError.busy{
+                return ["error":"后台正在运行，请稍后再同步。"]
+            }catch{
+                return ["error":"无法更新后台，原计划已保留。请刷新后重试。"]
+            }
+        }){result in
+            if result.flag("saved"){self.message("后台读取规则已更新，计划和文档链接保持不变。")}
+            else{self.message(result.s("error"),true)}
+        }
+    }
     func checkSheet(save:Bool=false){
         guard !busy else{return}
         let previous=sheetURL, candidate=sheetInput ?? previous, expected=board.s("source")
@@ -108,10 +127,10 @@ extension Model {
             let result=execute(check)
             guard let url=result["url"] as? String else{return result}
             if !save {return ["checked":true,"summary":result.s("summary")]}
-            guard url != previous || agent.legacySheetRunner else{return ["checked":true,"summary":result.s("summary")]}
+            guard url != previous else{return ["checked":true,"summary":result.s("summary")]}
             do{
                 try agent.saveSheet(url,expected:expected)
-                return ["saved":true,"sync":url==previous]
+                return ["saved":true]
             }catch Scheduler.SheetError.busy {
                 return ["error":"后台正在运行，请稍后再保存。"]
             }catch Scheduler.SheetError.changed {
@@ -133,7 +152,7 @@ extension Model {
             self.board["drafts"]=[Dict]()
             self.reload{
                 if self.board["issue"] == nil {
-                    self.message(result.flag("sync") ? "后台已同步新版读取规则，计划和权限保持不变。":"腾讯文档已更换。已有的近期通知请在「本次组会」重读。")
+                    self.message("腾讯文档已更换。已有的近期通知请在「本次组会」重读。")
                 }
             }
         }

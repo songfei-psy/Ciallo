@@ -161,7 +161,7 @@ extension Model {
                          "room":render ? place:effective.place,"number":render ? number:"",
                          "source":board.s("source"),"sample":sample,"purpose":effective.purpose,"plan":data,
                          "videoProvider":effective.videoProvider,"uncertain":session(effective.channel("video"))=="login"]
-        let cachedFile=draft.s("pdf")
+        let cachedFile=draft.s("pdf"), cachedPapers=draft.items("papers")
         manual=["status":"读取中"]
         task(redraw ? "更新本次预览…":(sample ? "载入历史样例…":"正在读取腾讯文档…"),work:{execute(values)}){r in
             var o=r
@@ -174,24 +174,46 @@ extension Model {
             if !cancelled && !self.sample {
                 o["note"]=r.flag("auto_number") ? "使用本机记录的会议号，请复核号码与地点。":"手动预览，请核对会议号与地点。"
             }
-            if redraw {o["pdf"]=cachedFile}
+            if redraw {
+                o["pdf"]=cachedFile
+                if !cachedPapers.isEmpty {o["papers"]=cachedPapers}
+            }
             self.manual=o;self.editing=false
             if !self.sample && !redraw && self.autoPDF && r.flag("paper") {self.getPDF()}
         }
     }
-    func getPDF(){
-        let item=draft
-        if !item.s("pdf").isEmpty && fm.fileExists(atPath:item.s("pdf")){
-            NSWorkspace.shared.open(URL(fileURLWithPath:item.s("pdf")));return
-        }
+    func getPDF(_ index:Int?=nil){
+        let item=draft, rows=item.items("papers")
+        if let i=index {
+            guard rows.indices.contains(i) else{return}
+            if openPDF(rows[i].s("file")) {return}
+        }else if rows.count<=1 && openPDF(item.s("pdf")) {return}
         guard item.flag("paper"),!item.mapAt("plan").isEmpty else{message("未找到文件，请重读排期。",true);return}
-        request(["operation":"pdf","source":board.s("source"),"plan":item.mapAt("plan"),"folder":folder],"正在查找公开 PDF，通知仍可复制…"){r in
-            var copy=item;copy["pdf"]=r.s("file");self.manual=copy
-            self.message("文献已保存至下载目录。")
+        var values:Dict=["operation":"pdf","source":board.s("source"),"plan":item.mapAt("plan"),"folder":folder]
+        if let i=index {values["paperIndex"]=i}
+        request(values,"正在查找公开 PDF，通知仍可复制…"){r in
+            var copy=item, updated=r.items("papers")
+            guard !updated.isEmpty, rows.isEmpty || updated.count==rows.count else{
+                self.message("文献列表已变化，请重读排期。",true);return
+            }
+            if let i=index {
+                for j in rows.indices where j != i {updated[j]=rows[j]}
+            }
+            copy["papers"]=updated;copy["pdf"]=updated[0].s("file");self.manual=copy
+            let saved=updated.filter{!$0.s("file").isEmpty}.count
+            if updated.count==1 {
+                self.message(saved==1 ? "文献已保存至下载目录。":updated[0].s("error"),saved==0)
+            }else{
+                self.message("已保存 "+String(saved)+"/"+String(updated.count)+" 篇文献，可在右侧逐篇打开或重试。")
+            }
         }
     }
-    func openDOI(){
-        if let u=URL(string:"https://doi.org/"+draft.s("doi")), u.host=="doi.org" { NSWorkspace.shared.open(u) }
+    private func openPDF(_ file:String)->Bool {
+        guard !file.isEmpty, fm.fileExists(atPath:file) else{return false}
+        return NSWorkspace.shared.open(URL(fileURLWithPath:file))
+    }
+    func openDOI(_ code:String){
+        if !code.isEmpty, let u=URL(string:"https://doi.org/"+code), u.host=="doi.org" { NSWorkspace.shared.open(u) }
     }
     func gotoMonth(){
         nav(.month)

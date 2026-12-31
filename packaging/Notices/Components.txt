@@ -1,4 +1,4 @@
-Ciallo 1.0 · macOS 14+ · arm64 and x86_64
+Ciallo 1.0.1 · macOS 14+ · arm64 and x86_64
 Third-party software
 
 CPython 3.13.17 from python.org. Private installation with paths relocated to this application.

@@ -2,6 +2,7 @@
 Only bibliographic metadata leaves the device. No login or subscription automation.
 """
 from html.parser import HTMLParser
+from hashlib import sha256
 import ipaddress
 import json
 import os
@@ -31,9 +32,35 @@ def doi(s):
 
 def file_path(folder, plan):
     stem = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", plan.title).strip(". ")
-    while len(stem.encode("utf-8")) > 190:
-        stem = stem[:-1]
+    # Two different titles can share a truncated or sanitized filename.
+    if stem != plan.title or len(stem.encode("utf-8")) > 190:
+        suffix = sha256(plan.title.encode("utf-8")).hexdigest()[:10]
+        stem = stem.encode("utf-8")[:177].decode("utf-8", "ignore") + " - " + suffix
     return Path(folder).expanduser() / (day_text(plan.current.day) + " - " + stem + ".pdf")
+
+
+def entries(plan):
+    return [dict(title=p.title, doi=doi(p.link), file="", kind="", error="") for p in plan.papers]
+
+
+def collect(plan, fetch_one, index=None):
+    """Keep failures local to a single title. Rows always follow sheet order."""
+    rows = entries(plan)
+    if index is not None and (type(index) is not int or not 0 <= index < len(rows)):
+        raise InputError("文献序号已失效，请重读排期。")
+    for i, row in enumerate(rows):
+        if index is not None and i != index:
+            continue
+        try:
+            path, kind = fetch_one(plan.for_paper(i))
+            if not path:
+                raise InputError("尚未获取 PDF。")
+            row.update(file=str(path), kind=kind)
+        except InputError as exc:
+            row["error"] = str(exc)[:160]
+        except Exception:
+            row["error"] = "下载未完成，请核对网络或下载目录。"
+    return rows
 
 
 def validate_url(url):

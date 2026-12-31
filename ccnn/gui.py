@@ -15,9 +15,9 @@ except ImportError:
 
 from .notice import SHEET, InputError, notice, day_text, meeting_id, WEEKDAYS
 from .sheet import example, online, verify, sheet_url
-from .papers import download, doi
+from .papers import collect, download, doi
 
-VERSION = "1.0"
+VERSION = "1.0.1"
 APP_TITLE = "Ciallo ～(∠・ω< )⌒★!"
 ARTWORK = Path(__file__).resolve().parent.parent / "mac" / "art" / "Ciallo.png"
 
@@ -453,8 +453,17 @@ class Window(W.QWidget):
             G.QDesktopServices.openUrl(C.QUrl.fromLocalFile(str(self.saved)))
             return
         plan, directory = self.plan, self.folder
+        if plan.additional:
+            self.run_task("pdf", lambda progress: collect(plan, lambda one: download(one, directory, progress)),
+                          self.papers_done, self.pdf_msg.setText)
+            return
         self.run_task("pdf", lambda progress: download(plan, directory, progress),
                       self.paper_done, self.pdf_msg.setText)
+
+    def papers_done(self, rows):
+        saved = sum(bool(row["file"]) for row in rows)
+        self.pdf_msg.setText(f"已保存 {saved}/{len(rows)} 篇，请打开目录查看。")
+        self.pdf_msg.setToolTip("\n".join(row["title"] + " · " + (row["error"] or row["kind"]) for row in rows))
 
     def paper_done(self, result):
         self.saved, kind = result

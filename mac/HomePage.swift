@@ -5,7 +5,8 @@ struct HomePage:View {
     var item:Dict {m.draft}
     var hasText:Bool {!item.s("text").isEmpty}
     var scheduled:Bool {!m.current.isEmpty && !m.sample}
-    var paper:Bool {item.flag("paper") || !item.s("pdf").isEmpty}
+    var papers:[Dict] {item.items("papers")}
+    var paper:Bool {item.flag("paper") || !item.s("pdf").isEmpty || papers.contains{!$0.s("file").isEmpty}}
     var waiting:Bool {scheduled && item.isEmpty && !m.current.flag("due")}
     var failed:Bool {item.s("status")=="排期待核对"}
     var stopped:Bool {item.s("status")=="停会"}
@@ -174,13 +175,43 @@ struct HomePage:View {
         VStack(alignment:.leading,spacing:12){
             HStack{
                 Head("汇报文献");Spacer()
-                if !item.s("doi").isEmpty {Act("原文","arrow.up.right",.link){m.openDOI()}}
+                if papers.count>1 {
+                    Act("打开目录","folder",.link){m.showFolder()}
+                }else if !item.s("doi").isEmpty {
+                    Act("原文","arrow.up.right",.link){m.openDOI(item.s("doi"))}
+                }
             }
-            HStack{
-                Act(item.s("pdf").isEmpty ? "下载 PDF":"打开 PDF","doc",.small){m.getPDF()}
-                Act("打开目录","folder",.small){m.showFolder()}
+            if papers.count>1{
+                ForEach(Array(papers.enumerated()),id:\.offset){i,row in
+                    if i>0 {Rule()}
+                    paperRow(i,row)
+                }
+                if item.flag("paper") && papers.allSatisfy({$0.s("file").isEmpty}) {
+                    Act("全部下载","arrow.down.to.line",.small){m.getPDF()}
+                }
+            }else{
+                HStack{
+                    Act(item.s("pdf").isEmpty ? "下载 PDF":"打开 PDF","doc",.small){m.getPDF()}
+                    Act("打开目录","folder",.small){m.showFolder()}
+                }
             }
         }.panel(18)
+    }
+    func paperRow(_ index:Int,_ row:Dict)->some View{
+        let failed = !row.s("error").isEmpty
+        let stored = !row.s("file").isEmpty
+        return VStack(alignment:.leading,spacing:7){
+            Text(verbatim:String(index+1)+". "+row.s("title")).type(13,ink,.medium)
+                .fixedSize(horizontal:false,vertical:true).lineSpacing(2)
+            HStack{
+                Act(stored ? "打开 PDF":(failed ? "重试":"下载 PDF"),"doc",.small){m.getPDF(index)}
+                    .disabled(!stored && !item.flag("paper"))
+                if stored {Text(row.s("kind")).type(12,sub)}
+                Spacer()
+                if !row.s("doi").isEmpty {Act("原文","arrow.up.right",.link){m.openDOI(row.s("doi"))}}
+            }
+            if failed {Text(row.s("error")).type(12,amber).fixedSize(horizontal:false,vertical:true)}
+        }
     }
 }
 

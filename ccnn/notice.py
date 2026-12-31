@@ -79,15 +79,38 @@ class Talk:
 
 
 @dataclass(frozen=True)
+class Paper:
+    title: str
+    link: str = ""
+
+
+@dataclass(frozen=True)
 class Plan:
     current: Talk
     following: Optional[Talk]
     title: str = ""
     link: str = ""
+    # Keep the first title and link in their original slots for existing drafts.
+    additional: tuple[Paper, ...] = ()
 
     @property
     def can_download(self):
         return self.current.paper and not self.current.cancelled and bool(self.title)
+
+    @property
+    def papers(self):
+        return (Paper(self.title, self.link), *self.additional) if self.can_download else ()
+
+    def for_paper(self, index):
+        paper = self.papers[index]
+        return replace(self, title=paper.title, link=paper.link, additional=())
+
+    @classmethod
+    def from_dict(cls, data):
+        def talk(row):
+            return Talk(parse_day(row["day"]), row["name"], row["kind"]) if row else None
+        return cls(talk(data["current"]), talk(data["following"]), data["title"], data["link"],
+                   tuple(Paper(**p) for p in data.get("additional", ())))
 
 
 def choose(day: date, rows: Iterable):
@@ -166,7 +189,10 @@ def notice(plan, number="", time_text="晚上 19:00-22:00", room="王克桢楼17
     if t.paper:
         if not plan.title:
             raise InputError("请补全文献题目。")
-        blocks.append(plan.title)
+        if plan.additional:
+            blocks.extend(f"{i}. {p.title}" for i, p in enumerate(plan.papers, 1))
+        else:
+            blocks.append(plan.title)
     suffix="\n\n会议密码："+t.day.strftime("%y%m%d") if number and dated else ""
     blocks += ["线下参会地点：" + clean(room),
                "线上腾讯会议：\n#腾讯会议：" + (number or "待补充")+suffix,

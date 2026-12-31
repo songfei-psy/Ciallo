@@ -34,14 +34,17 @@ extension Scheduler {
         return try updateRunner(expected:expected,next:next,bundle:bundle)
     }
 
-    // Also give a previously registered helper its own embedded runtime.
-    // Never change plan.json, enroll a new agent or run a task for a visual update.
-    func refreshAppearance(_ existing:Dict,bundle:URL=Bundle.main.bundleURL) throws {
+    // Upgrade an existing helper without enrolling an agent or running a task.
+    func refreshInstalledReader(_ existing:Dict,bundle:URL=Bundle.main.bundleURL) throws {
         // Opening a preview or a copy from a download must not replace the user's scheduled app.
         let installedDirectories=fm.urls(for:.applicationDirectory,in:[.localDomainMask,.userDomainMask])
         guard installedDirectories.contains(where:{$0.standardizedFileURL.path==bundle.deletingLastPathComponent().standardizedFileURL.path}),
               existing.flag("enabled"),owns(existing),
-              (17..<21).contains(try runnerBuild(runner(existing.s("revision")))) else{return}
+              (17..<Self.rosterBuild).contains(try runnerBuild(runner(existing.s("revision")))) else{return}
+        try upgradeReader(existing,bundle:bundle)
+    }
+
+    func upgradeReader(_ existing:Dict,bundle:URL=Bundle.main.bundleURL) throws {
         _ = try updateRunner(expected:existing,next:existing,bundle:bundle)
     }
 
@@ -56,11 +59,11 @@ extension Scheduler {
         let installed=runner(expected.s("revision"))
         guard try installed.resourceValues(forKeys:[.isSymbolicLinkKey]).isSymbolicLink != true else{throw SheetError.upgrade}
         // Upgrade the registered private copy atomically. Never bootstrap or kick off a cycle here.
-        if try runnerBuild(installed)<21 {
+        if try runnerBuild(installed)<Self.rosterBuild {
             let staging=base.appendingPathComponent(".platform-"+UUID().uuidString+".app")
             defer{try? fm.removeItem(at:staging)}
             try fm.copyItem(at:bundle,to:staging)
-            guard try runnerBuild(staging)>=21,owns(expected),Scheduler.samePlan(config,expected),
+            guard try runnerBuild(staging)>=Self.rosterBuild,owns(expected),Scheduler.samePlan(config,expected),
                   renamex_np(staging.path,installed.path,UInt32(RENAME_SWAP))==0
             else{throw SheetError.upgrade}
         }
@@ -92,7 +95,7 @@ extension Model {
               saved.items("terms").contains(where:{$0.s("end")>=iso(Date()) && $0.s("videoProvider","sjtu") != chosen})
         else {
             do {
-                try agent.refreshAppearance(saved)
+                try agent.refreshInstalledReader(saved)
                 reload(false)
             } catch {
                 reload(false){self.message("后台组件暂未更新，下次启动时重试。计划保持不变。",true)}

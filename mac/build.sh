@@ -16,6 +16,8 @@ cp mac/Info.plist "$APP/Info.plist"
 if [ -n "${CIALLO_PAYLOAD:-}" ]; then
     test -x "$CIALLO_PAYLOAD/runtime/bin/python3"
     ditto --norsrc "$CIALLO_PAYLOAD" "$APP/Resources"
+    cp packaging/Notices/Components.txt "$APP/Resources/Notices/Components.txt"
+    cp LICENSE "$APP/Resources/Notices/Ciallo-MIT.txt"
 else
     echo "Set CIALLO_PAYLOAD to the verified Python and browser runtime before building." >&2
     exit 1

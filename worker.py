@@ -20,15 +20,9 @@ from datetime import date
 from dataclasses import asdict
 import json
 import sqlite3
-from ccnn.notice import InputError, Plan, Talk, notice, parse_day
+from ccnn.notice import InputError, Plan, notice, parse_day
 from ccnn.sheet import example, online, source, verify
-from ccnn.papers import download, doi
-
-
-def from_dict(obj):
-    def talk(o):
-        return Talk(parse_day(o["day"]), o["name"], o["kind"]) if o else None
-    return Plan(talk(obj["current"]), talk(obj["following"]), obj["title"], obj["link"])
+from ccnn.papers import collect, download, doi, entries
 
 
 def handle(data):
@@ -54,12 +48,14 @@ def handle(data):
     elif op == "read":
         plan = online(parse_day(data["day"]), url=src.url)
     elif op in {"render", "pdf"}:
-        plan = from_dict(data["plan"])
+        plan = Plan.from_dict(data["plan"])
     else:
         raise InputError("不支持的操作。")
     if op == "pdf":
-        path, kind = download(plan, data.get("folder"))
-        return {"file": str(path) if path else "", "kind": kind}
+        index = data.get("paperIndex")
+        rows = collect(plan, lambda single: download(single, data.get("folder")), index)
+        item = rows[index or 0] if rows else {"file": "", "kind": "无需下载"}
+        return dict(papers=rows, file=item["file"], kind=item["kind"])
     used=dated=False
     if op in {"read","render"} and not plan.current.cancelled and not data.get("sample"):
         from ccnn.video import log_for, provider
@@ -73,7 +69,7 @@ def handle(data):
         except (OSError, InputError, sqlite3.Error):
             dated=False
     out = dict(source=src.revision,auto_number=used,plan=asdict(plan), paper=plan.can_download, cancelled=plan.current.cancelled,
-               number=number, doi=doi(plan.link), text="")
+               number=number, doi=doi(plan.link), papers=entries(plan), text="")
     if not plan.current.cancelled:
         try:
             out["text"] = notice(plan, number, data["time"], data["room"], dated=dated, url=src.url)

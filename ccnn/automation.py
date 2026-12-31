@@ -12,7 +12,7 @@ import json
 import os
 import sqlite3
 from . import papers, portal, rooms, sheet, sjtu, video, pku
-from .notice import InputError, Plan, Talk, WEEKDAYS, notice, parse_day
+from .notice import InputError, Plan, WEEKDAYS, notice, parse_day
 
 DAY = timedelta(days=1)
 SERVICES = {"video":"云视频", "room":"线下会议室"}
@@ -264,12 +264,6 @@ class Store:
                     runs=[dict(stamp=t,summary=s,details=d) for t,s,d in history])
 
 
-def from_plan(data):
-    def talk(x):
-        return Talk(parse_day(x["day"]),x["name"],x["kind"]) if x else None
-    return Plan(talk(data["current"]),talk(data["following"]),data["title"],data["link"])
-
-
 class Live:
     """Use the same submitter, review ticket and claim ledger as manual bookings."""
     def __init__(self,profile,active):
@@ -403,7 +397,7 @@ class Cycle:
         name="sheet:"+identity
         _,code,item=self.store.get(name)
         if code=="ok" and not self.refreshing:
-            plan=from_plan(item)
+            plan=Plan.from_dict(item)
         else:
             try:
                 plan=self.reader(e.day)
@@ -513,29 +507,33 @@ class Cycle:
         elif self.results.get(("room",e.iso))=="ours" and e.slot("room").end!=e.slot("video").end:
             extra.append(number+" 已订至 "+e.slot("room").end)
         info=dict(text=text,status="待核对" if warnings else "通知已生成",note=" · ".join(warnings+extra),pdf="",source=self.source.revision,
-                  videoProvider=video.provider(e.term))
+                  videoProvider=video.provider(e.term), papers=papers.entries(plan))
         key="draft:"+self.source.key(e.identity)
         _,previous,old=self.store.get(key)
         # Persist text before looking up the paper. A failed PDF never removes the draft.
         if not previous or old.get("text")!=text:
             self.store.draft(e.iso,self.stamp,info)
         if self.pdf and plan.can_download:
-            job="pdf:"+self.source.key(e.identity)+encode([plan.title,self.folder])
-            _,done,payload=self.store.get(job)
-            if done=="ok" and payload.get("file") and Path(payload["file"]).is_file():
-                info["pdf"]=payload["file"]
-                extra.append(payload.get("label","文献已保存"))
+            def fetch_one(single):
+                job = "pdf:" + self.source.key(e.identity) + encode([single.title, self.folder])
+                _, done, payload = self.store.get(job)
+                if done == "ok" and payload.get("file") and Path(payload["file"]).is_file():
+                    return payload["file"], payload.get("label", "PDF · 已保存").removeprefix("PDF · ")
+                path, kind = self.fetch(single, self.folder)
+                if path:
+                    self.store.put(job, self.stamp, "ok", dict(file=str(path), label="PDF · " + kind))
+                return path, kind
+
+            files = info["papers"] = papers.collect(plan, fetch_one)
+            info["pdf"] = files[0]["file"]
+            self.warnings += sum(bool(row["error"]) for row in files)
+            if len(files) > 1:
+                saved = sum(bool(row["file"]) for row in files)
+                extra.append(f"PDF 已保存 {saved}/{len(files)} 篇")
+            elif files[0]["error"]:
+                extra.append("PDF 未下载，" + files[0]["error"])
             else:
-                try:
-                    path,kind=self.fetch(plan,self.folder)
-                    if not path:
-                        raise InputError("尚未获取 PDF。")
-                    info["pdf"]=str(path)
-                    self.store.put(job,self.stamp,"ok",dict(file=str(path),label="PDF · "+kind))
-                    extra.append("PDF · "+kind)
-                except Exception as exc:
-                    extra.append("PDF 未下载，"+problem(exc))
-                    self.warnings+=1
+                extra.append("PDF · " + files[0]["kind"])
         info["note"]=" · ".join(warnings+extra)
         # Re-selecting an account can restore an unchanged cached result while the
         # day-indexed inbox still contains the other account's most recent draft.
@@ -666,7 +664,7 @@ def dashboard(base=None, now=None):
     # stale cancellation as if it came from the newly selected spreadsheet.
     for item in result["drafts"]:
         if item["day"] >= now.date().isoformat() and (src is None or item.get("source", "") != src.revision):
-            item.update(text="", pdf="", status="排期待核对", note="通知来源已更换，请重读文档。")
+            item.update(text="", pdf="", papers=[], status="排期待核对", note="通知来源已更换，请重读文档。")
     for k, name in dict(SERVICES,pkuVideo="北大云视频").items():
         for run in result["runs"]:
             lines = [s for s in run["details"].splitlines()
@@ -704,10 +702,10 @@ def dashboard(base=None, now=None):
             _, saved, payload = store.get("draft:"+identity)
             if (state == "ok" and saved == "ok" and payload.get("text") == draft["text"]
                     and draft.get("videoProvider", video.provider(e.term)) == video.provider(e.term)):
-                plan = from_plan(sheet_data)
+                plan = Plan.from_dict(sheet_data)
                 draft.update(plan=sheet_data, paper=plan.can_download, doi=papers.doi(plan.link),
                              videoProvider=video.provider(e.term))
             elif not v.expired(now):
                 # A different time or subject on the same date must not inherit a stale notice.
-                draft.update(text="", pdf="", status="排期待核对", note="计划已更换或尚未写完，请刷新或重读文档。")
+                draft.update(text="", pdf="", papers=[], status="排期待核对", note="计划已更换或尚未写完，请刷新或重读文档。")
     return result

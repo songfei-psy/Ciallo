@@ -4,15 +4,15 @@
 
 一款在 Mac 本地运行的组会助手。提前核对和预约会议，再在会前两天按腾讯文档的最新安排生成通知，供管理员复制发送。
 
-## 下载 V1.0
+## 下载 V1.0.1
 
 适用于 macOS 14 及以上。打开苹果菜单中的「关于本机」，根据芯片或处理器选择一个安装包。三个版本功能相同，都包含 Python、Playwright 和专用浏览器。
 
 | 你的 Mac | 安装包 |
 | --- | --- |
-| Apple 芯片，M 系列 | [下载 Apple 芯片版](https://github.com/songfei-psy/Ciallo/releases/download/v1.0/Ciallo-Mac-1.0-AppleSilicon.pkg) |
-| Intel 处理器 | [下载 Intel 版](https://github.com/songfei-psy/Ciallo/releases/download/v1.0/Ciallo-Mac-1.0-Intel.pkg) |
-| 不确定芯片，或要分发给不同的 Mac | [下载通用版](https://github.com/songfei-psy/Ciallo/releases/download/v1.0/Ciallo-Mac-1.0-Universal.pkg) |
+| Apple 芯片，M 系列 | [下载 Apple 芯片版](https://github.com/songfei-psy/Ciallo/releases/download/v1.0.1/Ciallo-Mac-1.0.1-AppleSilicon.pkg) |
+| Intel 处理器 | [下载 Intel 版](https://github.com/songfei-psy/Ciallo/releases/download/v1.0.1/Ciallo-Mac-1.0.1-Intel.pkg) |
+| 不确定芯片，或要分发给不同的 Mac | [下载通用版](https://github.com/songfei-psy/Ciallo/releases/download/v1.0.1/Ciallo-Mac-1.0.1-Universal.pkg) |
 
 [所有版本与 SHA-256 校验值](https://github.com/songfei-psy/Ciallo/releases) · [排期模板](templates/ccnn-schedule.xlsx) · [维护手册](docs/maintenance.md)
 
@@ -27,14 +27,16 @@
 
 ## 每周只维护一张表
 
-使用「汇报名单」工作表，保留模板的列位置。日期在 B 列，姓名在 C 列，汇报类型在 D 列，备注在 E 列。
+使用「汇报名单」工作表。B 列填日期，C 列填姓名，D 列选汇报类型。**从 E 列备注开始，每格填一篇完整题目，同一人有多篇就向右连续填写。** F 列起的表头可以保留腾讯文档自动生成的「列1」「列2」等名称。遇到第一个空白单元格即停止读取。
 
-| 日期 | 姓名 | 汇报类型 | 备注（文献题目） |
-| --- | --- | --- | --- |
-| 2027.03.03 | 示例同学甲 | 文献汇报 | 填写完整论文标题 |
-| 2027.03.17 | 示例同学乙 | 个人进展 | |
+| 日期 | 姓名 | 汇报类型 | 备注（文献题目） | 列1 | 列2 |
+| --- | --- | --- | --- | --- | --- |
+| 2027.03.03 | 示例同学甲 | 文献汇报 | 第一篇完整题目 | 第二篇完整题目 | |
+| 2027.03.17 | 示例同学乙 | 个人进展 | | | |
 
-这个例子中，3 月 10 日没有排期，生成通知时按停会处理。个人进展无需题目。文献汇报可选择查找公开可获取的 PDF 并存入指定目录。月度预约依据学期计划，修改汇报人或删除排期不会自动取消已预约的资源。
+- 每篇可在同一格的题目后空一格附上 DOI 或公开链接。单篇保留原排版，多篇按从左到右的顺序编号，通知只显示题目。
+- 启用自动下载后，应用按篇搜索公开 PDF。某篇未找到全文时，其他文献继续下载。可在「本次组会」分别打开或重试，也可在关闭自动下载时手动下载。
+- 个人进展无需题目，不检索文献。例中 3 月 10 日没有排期，生成通知时按停会处理。月度预约依据学期计划，修改汇报人或删除排期不会自动取消已预约的资源。
 
 读取表格需要链接持有者可免登录查看。只放允许这样分享的排期信息，勿在表格中存放联系方式、校园卡号或登录信息。链接保存在当前 Mac 用户目录，学校登录会话由各自的专用浏览器目录管理。后台运行依赖本机登录状态、网络和学校权限。通知保留为草稿，不会发到群里。
 

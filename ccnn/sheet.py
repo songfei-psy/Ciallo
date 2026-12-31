@@ -9,7 +9,7 @@ import json
 import os
 import re
 from uuid import UUID
-from .notice import SHEET, Talk, choose, attach_paper, clean, parse_day, InputError, key, sheet_url
+from .notice import SHEET, Paper, Talk, choose, attach_paper, clean, parse_day, InputError, key, sheet_url
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "2026-12-23.json"
 ROSTER = "汇报名单"
@@ -145,7 +145,7 @@ def inspection(grid):
     headers = {ROSTER:layout.row}
     if inline_layout(grid,layout):
         addr = layout.columns[3]+str(layout.row)
-        summary = f"单表 · {ROSTER}第 {layout.row} 行表头 · {addr}「{layout.label[:35]}」读取文献题目"
+        summary = f"单表 · {ROSTER}第 {layout.row} 行表头 · 从 {addr}「{layout.label[:35]}」向右逐格读取文献题目"
     else:
         headers[PAPERS] = select_header(grid,PAPERS).row
         summary = f"旧版双表 · {ROSTER}第 {layout.row} 行 · {PAPERS}第 {headers[PAPERS]} 行"
@@ -178,8 +178,7 @@ def dates(grid, start, progress, name, column="B"):
     raise InputError("当前工作表超过单次读取范围，请检查有效排期是否超过 300 行。")
 
 
-def inline_paper(grid, plan, addr):
-    text = clean(grid.cell(addr))
+def parse_paper(text, addr):
     # A trailing DOI or public link is optional. Keep it out of the notice.
     link = ""
     ref = re.search(r"(?:^|\s)(?:DOI\s*[:：]?\s*)?(https?://\S+|10\.\d{4,9}/\S+)$", text, re.I)
@@ -188,7 +187,37 @@ def inline_paper(grid, plan, addr):
     text = re.sub(r"^(?:文献题目|论文题目|题目|标题)\s*[:：]\s*", "", text)
     if key(text) in {"", "待定", "待补", "待补充", "待填写", "tbd", "无", "-", "暂无", "待更新", "待确认"}:
         raise InputError(f"请在「{ROSTER}」{addr} 的备注中填写完整文献题目。")
-    return replace(plan, title=text, link=link)
+    return Paper(text, link)
+
+
+def column_name(number):
+    name = ""
+    while number:
+        number, part = divmod(number - 1, 26)
+        name = chr(65 + part) + name
+    return name
+
+
+def inline_papers(grid, plan, column, row):
+    # Tencent assigns generic headers to added columns. Only the current row
+    # defines the contiguous range, starting at the roster's title column.
+    found = {}
+    start = ord(column) - ord("A") + 1
+    for offset in range(101):
+        addr = f"{column_name(start + offset)}{row}"
+        text = clean(grid.cell(addr))
+        if offset and not text:
+            break
+        if offset == 100:
+            raise InputError(f"文献题目超过 100 格，请检查「{ROSTER}」第 {row} 行。")
+        paper = parse_paper(text, addr)
+        identity = key(paper.title)
+        if identity not in found:
+            found[identity] = paper
+        elif paper.link and not found[identity].link:
+            found[identity] = replace(found[identity], link=paper.link)
+    first, *others = found.values()
+    return replace(plan, title=first.title, link=first.link, additional=tuple(others))
 
 
 def read_grid(grid, target, progress=lambda s: None):
@@ -222,7 +251,7 @@ def read_grid(grid, target, progress=lambda s: None):
         if len(entries)!=1:
             raise InputError("同一天有多行文献汇报，请在汇报名单中只保留一行。")
         progress("正在读取本场备注中的文献题目…")
-        return inline_paper(grid,plan,title_col+str(entries[0]))
+        return inline_papers(grid, plan, title_col, entries[0])
     progress("正在匹配文献题目和网址…")
     first = select_header(grid, PAPERS)
     matches = []
