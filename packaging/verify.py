@@ -82,3 +82,4 @@ if __name__=='__main__':
         check(*args)
     check_inventory(out, version)
     (out/'SHA256SUMS.txt').write_text('\n'.join(checks)+'\n')
+    (out/'SHA256SUMS-DMG.txt').write_text(''.join(line + '\n' for line in checks if line.endswith('.dmg')))
