@@ -7,8 +7,8 @@
 <key>CFBundleDisplayName</key><string>Ciallo ～(∠・ω&lt; )⌒★!</string>
 <key>CFBundleIdentifier</key><string>org.ccnn.meeting.assistant</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.0.1</string>
-<key>CFBundleVersion</key><string>24</string>
+<key>CFBundleShortVersionString</key><string>1.0.2</string>
+<key>CFBundleVersion</key><string>25</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSPrincipalClass</key><string>NSApplication</string>

@@ -16,7 +16,10 @@ def check(cpu,label,architectures):
     folder=D/cpu/'inspect'
     meta=ET.parse(folder/'Distribution').getroot()
     assert meta.find('options').get('hostArchitectures')==architectures
-    assert meta.find('.//os-version').get('min')=='14.0'
+    assert meta.find('.//os-version').get('min') == release['LSMinimumSystemVersion']
+    assert meta.find('welcome') is None and meta.find('conclusion') is None
+    assert meta.find('pkg-ref').get('version') == version
+    assert meta.find('title').text.startswith(f'Ciallo {version} · ')
     assert not list(folder.rglob('Scripts'))
     payload=folder/'Ciallo-core.pkg/Payload'
     assert [f.name for f in payload.iterdir()]==['Ciallo.app']
@@ -57,14 +60,43 @@ def check(cpu,label,architectures):
             assert call(dict(operation='example',day='2026-12-23',time='19:00-22:00',room='1701',sample=True))['number']=='000000000'
             assert call(req)['sheetURL']==''
             assert '验证并保存' in call(dict(operation='read',day='2026-12-23'))['error']
+    checksum(product)
+    print(label,product.stat().st_size,'OK',flush=True)
+    if cpu == 'arm64':
+        check_disk_image(product.with_suffix('.dmg'), app)
+
+
+def check_disk_image(image, reference):
+    """Exercise the actual read-only image and the copy a Finder user would make."""
+    run('hdiutil', 'verify', image)
+    with tempfile.TemporaryDirectory() as work:
+        mount = Path(work) / 'volume'
+        copy = Path(work) / 'Ciallo.app'
+        run('hdiutil', 'attach', '-readonly', '-nobrowse', '-mountpoint', mount, image)
+        try:
+            assert os.readlink(mount / 'Applications') == '/Applications'
+            run('/usr/bin/ditto', mount / 'Ciallo.app', copy)
+        finally:
+            run('hdiutil', 'detach', mount)
+        run('diff', '-qr', reference, copy)
+        run('codesign', '--verify', '--deep', '--strict', copy)
+        if platform.machine() == 'arm64':
+            sp.run([copy / 'Contents/MacOS/CCNN', '--check-worker', '--browsers'],
+                   timeout=120, check=True)
+    checksum(image)
+    print(image.name, 'verified, mounted and copied successfully', flush=True)
+
+
+def checksum(product):
     with product.open('rb') as f:
         sha=hashlib.sha256()
         for block in iter(lambda:f.read(2**20),b''):sha.update(block)
     checks.append(f'{sha.hexdigest()}  {product.name}')
-    print(label,product.stat().st_size,'OK',flush=True)
+
+
 if __name__=='__main__':
     if not __debug__:raise RuntimeError('Verification needs assertions')
     for args in [('arm64','AppleSilicon','arm64'),('universal','Universal','arm64,x86_64'),('x86_64','Intel','x86_64')]:
         check(*args)
-    assert len(list(out.glob('*.pkg')))==3
+    assert len(list(out.glob('*.pkg')))==3 and len(list(out.glob('*.dmg')))==1
     (out/'SHA256SUMS.txt').write_text('\n'.join(checks)+'\n')

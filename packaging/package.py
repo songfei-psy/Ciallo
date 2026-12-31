@@ -30,7 +30,6 @@ def build(arch):
     assert not dest.exists() and not (out/'inspect').exists() and not list(out.rglob('*.pkg'))
     out.mkdir(exist_ok=True)
     (out/'packages').mkdir(exist_ok=True)
-    shutil.copytree(orig/'resources',out/'resources',dirs_exist_ok=True)
     # Use the public, unpacked product, never the installed app or a user's profile.
     browsers=app/'Contents/Resources/browsers'
     def ignore(d,entries):
@@ -49,24 +48,31 @@ def build(arch):
         print('Native files',arch,len(binaries),flush=True)
     run('codesign','-fs','-',dest)
     run('codesign','--verify','--deep','--strict',dest)
-    welcome=out/'resources/welcome.html'
-    text=welcome.read_text().replace("1.0",version)
-    host='arm64,x86_64' if arch=='universal' else arch
-    if arch!='universal':
-        text=text.replace('通用安装包',label+'版').replace('适用于使用 Apple 芯片或 Intel 处理器、运行 macOS 14 及以上版本的 Mac。',f'适用于配备 {label}、运行 macOS 14 及以上版本的 Mac。请在苹果菜单的「关于本机」中核对芯片或处理器。')
-    welcome.write_text(text)
-    distribution=(orig/'Distribution.xml').read_text().replace('arm64,x86_64',host).replace('<title>Ciallo 1.0</title>',f'<title>Ciallo {version} · {label}版</title>').replace('version="1.0" onConclusion', f'version="{version}" onConclusion')
-    (out/'Distribution.xml').write_text(distribution)
-    assert ET.fromstring(distribution).find('options').get('hostArchitectures')==host
+    # Use Installer's built-in localized introduction and completion pages.
+    dist = ET.parse(orig / 'Distribution.xml')
+    dist.find('title').text = f'Ciallo {version} · {label}版'
+    dist.find('options').set('hostArchitectures', 'arm64,x86_64' if arch=='universal' else arch)
+    dist.find('pkg-ref').set('version', version)
+    dist.write(out / 'Distribution.xml', encoding='utf-8', xml_declaration=True)
     print('Packaging',name,flush=True)
     run('pkgbuild','--root',out/'root','--component-plist',orig/'components.plist','--identifier','org.ccnn.meeting.assistant.pkg','--version',version,'--ownership','recommended','--compression','latest','--min-os-version','14.0','--install-location','/Applications',out/'packages/Ciallo-core.pkg')
     release=D/'release'
     release.mkdir(exist_ok=True)
     product=release/f'Ciallo-Mac-{version}-{name}.pkg'
     assert not product.exists(),product
-    run('productbuild','--distribution',out/'Distribution.xml','--resources',out/'resources','--package-path',out/'packages',product)
+    run('productbuild','--distribution',out/'Distribution.xml','--package-path',out/'packages',product)
     print(product.name,product.stat().st_size,flush=True)
     run('pkgutil','--expand-full',product,out/'inspect')
+    if arch == 'arm64':
+        # Use the already signed native app. No scripts or separate runtime.
+        image_root = out / 'image-root'
+        image_root.mkdir()
+        run('/usr/bin/ditto', dest, image_root / 'Ciallo.app')
+        (image_root / 'Applications').symlink_to('/Applications', target_is_directory=True)
+        image = product.with_suffix('.dmg')
+        run('hdiutil', 'create', '-fs', 'HFS+', '-format', 'UDZO', '-volname', 'Ciallo',
+            '-srcfolder', image_root, image)
+        print(image.name, image.stat().st_size, flush=True)
     print('Ready for inspection',arch,flush=True)
 if __name__=='__main__':
     for arch in (sys.argv[2:] or ['universal','arm64','x86_64']):

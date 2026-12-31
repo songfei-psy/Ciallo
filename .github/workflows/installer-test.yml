@@ -1,34 +1,25 @@
-name: Reproduce Apple installer issue
+name: Test installer and drag-and-drop candidate
 on:
   push:
     branches: [fix/macos-installer-blank-window]
 permissions:
   contents: read
 jobs:
-  verify:
+  build:
     if: github.repository == 'songfei-psy/Ciallo'
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15, macos-26]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    runs-on: macos-15
+    timeout-minutes: 35
     steps:
-      - name: Verify the public Apple Silicon build by digest
-        run: |
-          set -euo pipefail
-          sw_vers
-          test "$(uname -m)" = arm64
-          curl -fLsS --retry 3 -o app.pkg 'https://github.com/songfei-psy/Ciallo/releases/download/v1.0.1/Ciallo-Mac-1.0.1-AppleSilicon.pkg'
-          echo '88d949e207b070260e65770a6a5f669fbcb3af6493846c998aa471e4ec30e946  app.pkg' | shasum -a 256 -c -
-          pkgutil --expand app.pkg expanded
-          cat expanded/Distribution
-          ls -R expanded/Resources
-          cat expanded/Ciallo-core.pkg/PackageInfo | cut -c1-260 | head -25
-          /usr/sbin/installer -showChoicesXML -pkg app.pkg -target /
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build and verify packages
+        run: bash packaging/build.sh "$RUNNER_TEMP/ciallo"
       - name: Observe only the Installer window on this clean runner
         if: success()
-        continue-on-error: true
         run: |
           set -eu
           cat > window.swift <<'SWIFT'
@@ -41,7 +32,7 @@ jobs:
           }
           SWIFT
           xcrun swiftc window.swift -o window
-          open -a Installer "$PWD/app.pkg"
+          open -a Installer "$RUNNER_TEMP/ciallo/release/Ciallo-Mac-1.0.2-AppleSilicon.pkg"
           sleep 10
           id=$(./window)
           if [[ -n "$id" ]]; then
@@ -50,18 +41,74 @@ jobs:
           fi
           /usr/bin/log show --last 15s --style compact --predicate 'process == "Installer" AND (messageType == error OR messageType == fault)' | tail -35 || true
           killall Installer || true
-      - name: Test actual install and run the installed app in offline self-test mode
+      - name: Install the Apple Silicon package on the clean hosted runner
+        env:
+          TAG: v1.0.2
+        shell: bash
         run: |
           set -euo pipefail
+          test "$(uname -m)" = arm64
           test ! -e /Applications/Ciallo.app
-          sudo /usr/sbin/installer -verboseR -pkg "$PWD/app.pkg" -target /
-          pkgutil --pkg-info org.ccnn.meeting.assistant.pkg
+          pkg="$RUNNER_TEMP/ciallo/release/Ciallo-Mac-${TAG#v}-AppleSilicon.pkg"
+          /usr/sbin/installer -showChoicesXML -pkg "$pkg" -target /
+          sudo /usr/sbin/installer -pkg "$pkg" -target /
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' /Applications/Ciallo.app/Contents/Info.plist)" = "${TAG#v}"
           codesign --verify --deep --strict /Applications/Ciallo.app
-          /Applications/Ciallo.app/Contents/MacOS/CCNN --check-worker
-          echo "Installed app offline checks passed"
+          /Applications/Ciallo.app/Contents/MacOS/CCNN --check-worker --browsers
+
       - uses: actions/upload-artifact@v4
         if: always() && hashFiles('installer.png') != ''
         with:
-          name: installer-${{ matrix.os }}
+          name: candidate-macos-15
           path: installer.png
           retention-days: 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verify-candidate
+          path: ${{ runner.temp }}/ciallo/release/*
+          retention-days: 1
+          compression-level: 0
+  native:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-26
+            label: AppleSilicon
+            arch: arm64
+          - os: macos-15-intel
+            label: Intel
+            arch: x86_64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verify-candidate
+          path: ${{ runner.temp }}/ciallo/release/
+      - name: Verify on a clean Mac
+        run: |
+          set -euo pipefail
+          sw_vers
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          cd "$RUNNER_TEMP/ciallo/release"
+          shasum -a 256 -c SHA256SUMS.txt
+          if [[ "$(uname -m)" == arm64 ]]; then
+              hdiutil attach -readonly -nobrowse -mountpoint "$RUNNER_TEMP/mounted" ./*.dmg
+              ditto "$RUNNER_TEMP/mounted/Ciallo.app" "$RUNNER_TEMP/Ciallo.app"
+              hdiutil detach "$RUNNER_TEMP/mounted"
+              codesign --verify --strict --deep "$RUNNER_TEMP/Ciallo.app"
+              "$RUNNER_TEMP/Ciallo.app/Contents/MacOS/CCNN" --check-worker --browsers
+              echo "Apple Silicon DMG smoke test succeeded"
+          fi
+          test ! -e /Applications/Ciallo.app
+          for format in ${{ matrix.label }} Universal; do
+            sudo /usr/sbin/installer -pkg "$PWD/Ciallo-Mac-1.0.2-$format.pkg" -target /
+            app=/Applications/Ciallo.app
+            test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")" = 1.0.2
+            codesign --verify --strict --deep "$app"
+            file "$app/Contents/MacOS/CCNN"
+            "$app/Contents/MacOS/CCNN" --check-worker --browsers
+            echo "$format smoke test succeeded"
+          done
