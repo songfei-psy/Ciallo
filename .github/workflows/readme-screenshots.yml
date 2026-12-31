@@ -31,6 +31,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: readme-screenshots
-          path: ${{ runner.temp }}/screens/*.png
+          path: ${{ runner.temp }}/screens/*
           if-no-files-found: error
           retention-days: 2

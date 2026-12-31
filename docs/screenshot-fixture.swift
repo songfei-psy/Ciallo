@@ -1,4 +1,6 @@
 import SwiftUI
+import ImageIO
+import UniformTypeIdentifiers
 
 // Documentation fixtures only. Never start the controller, Python worker,
 // web sessions, Keychain, or the live scheduler.
@@ -10,7 +12,7 @@ app.finishLaunching()
 let model = Model()
 let demo:Dict = [
     "begin":"2027-03-01", "end":"2027-06-30", "weekday":2, "start":"19:00",
-    "roomStart":"19:00", "roomEnd":"21:00", "roomNumber":"A101",
+    "roomStart":"19:00", "roomEnd":"21:00", "roomNumber":"101",
     "purpose":"实验室例会", "watch":true, "room":true, "video":true, "videoProvider":"sjtu"
 ]
 model.plan = Term(demo)
@@ -46,7 +48,12 @@ for service in services {
     model.reviews[service] = Review(rows:rows, token:"", checked:Date())
 }
 
-func capture(_ page:Page, name:String, height:Int) throws {
+let output = URL(fileURLWithPath:CommandLine.arguments[1], isDirectory:true)
+let gif = CGImageDestinationCreateWithURL(output.appendingPathComponent("notice.gif") as CFURL,
+                                          UTType.gif.identifier as CFString, 5, nil)!
+CGImageDestinationSetProperties(gif, [kCGImagePropertyGIFDictionary:[kCGImagePropertyGIFLoopCount:0]] as CFDictionary)
+
+func capture(_ page:Page, name:String = "", height:Int = 778, delay:Double = 0) throws {
     model.page = page
     let frame = NSRect(x:0, y:0, width:1060, height:CGFloat(height))
     let window = NSWindow(contentRect:frame, styleMask:.borderless, backing:.buffered, defer:false)
@@ -61,17 +68,45 @@ func capture(_ page:Page, name:String, height:Int) throws {
     RunLoop.main.run(until:Date().addingTimeInterval(0.8))
     view.layoutSubtreeIfNeeded()
     window.displayIfNeeded()
-    let rep = NSBitmapImageRep(bitmapDataPlanes:nil, pixelsWide:Int(frame.width)*2, pixelsHigh:height*2,
+    let rep = NSBitmapImageRep(bitmapDataPlanes:nil, pixelsWide:Int(frame.width)*(delay > 0 ? 1 : 2), pixelsHigh:height*(delay > 0 ? 1 : 2),
         bitsPerSample:8, samplesPerPixel:4, hasAlpha:true, isPlanar:false, colorSpaceName:.deviceRGB,
         bytesPerRow:0, bitsPerPixel:0)!
     rep.size = frame.size
     view.cacheDisplay(in:view.bounds, to:rep)
-    let url = URL(fileURLWithPath:CommandLine.arguments[1]).appendingPathComponent(name+".png")
-    let png = rep.representation(using:.png, properties:[:])!
-    guard png.count > 35000 else { fatalError("Empty view: "+name) }
-    try png.write(to:url)
+    if delay > 0 {
+        let properties = [kCGImagePropertyGIFDictionary:[kCGImagePropertyGIFDelayTime:delay]] as CFDictionary
+        CGImageDestinationAddImage(gif, rep.cgImage!, properties)
+    } else {
+        let png = rep.representation(using:.png, properties:[:])!
+        guard png.count > 35000 else { fatalError("Empty view: "+name) }
+        try png.write(to:output.appendingPathComponent(name+".png"))
+    }
     window.orderOut(nil)
 }
-try capture(.home, name:"meeting", height:822)
-try capture(.month, name:"month", height:675)
-try capture(.settings, name:"semester", height:815)
+try capture(.home, name:"meeting")
+try capture(.month, name:"month", height:658)
+try capture(.settings, name:"semester", height:703)
+
+// A short offline storyboard, rendered directly from the same SwiftUI views.
+// No external work, clipboard writes, or simulated input events.
+model.board["drafts"] = [Dict]()
+try capture(.home, delay:2.4)
+model.busy = true
+model.status = "正在读取腾讯文档…"
+model.manual = ["status":"读取中"]
+try capture(.home, delay:1.6)
+model.busy = false
+model.status = ""
+model.manual = [:]
+model.board["drafts"] = [draft]
+try capture(.home, delay:3.0)
+var saved = draft
+var completed = docs
+completed[1] = ["title":title2, "file":"another.pdf", "kind":"预印本"]
+saved["papers"] = completed
+saved["note"] = "PDF 已保存 2/2 篇"
+model.board["drafts"] = [saved]
+try capture(.home, delay:3.0)
+model.status = "已复制到剪贴板，请核对后自行发送。"
+try capture(.home, delay:2.0)
+guard CGImageDestinationFinalize(gif) else { fatalError("Failed to encode the demo") }
