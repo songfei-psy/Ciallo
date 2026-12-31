@@ -1,0 +1,64 @@
+name: Build and test v1.0.2 disk images
+on:
+  push:
+    branches: [release/macos-dmg-formats]
+permissions:
+  contents: read
+jobs:
+  image:
+    if: github.repository == 'songfei-psy/Ciallo'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            label: AppleSilicon
+          - os: macos-15-intel
+            label: Intel
+          - os: macos-26
+            label: Universal
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run offline tests
+        run: python3 -B -m unittest discover -s tests
+      - name: Verify PKG, compare DMG, eject and open the copied app
+        env:
+          MODE: build
+          FLAVOR: ${{ matrix.label }}
+        run: bash packaging/test_image.sh
+      - uses: actions/upload-artifact@v4
+        if: matrix.label != 'AppleSilicon'
+        with:
+          name: dmg-${{ matrix.label }}
+          path: ${{ runner.temp }}/images/*.dmg*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2
+  universal-intel:
+    if: always() && github.repository == 'songfei-psy/Ciallo' && !cancelled()
+    needs: image
+    runs-on: macos-15-intel
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: dmg-Universal
+          path: ${{ runner.temp }}/images
+      - name: Verify the exact same Universal DMG on Intel
+        env:
+          MODE: verify
+          FLAVOR: Universal
+        run: bash packaging/test_image.sh

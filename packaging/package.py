@@ -1,6 +1,7 @@
 """Package a macOS build as universal, Apple Silicon and Intel installers."""
 from pathlib import Path
-import os, sys, subprocess as sp, plistlib, shutil, hashlib, stat, xml.etree.ElementTree as ET
+from disk_image import create_disk_image
+import sys, subprocess as sp, plistlib, shutil, stat, xml.etree.ElementTree as ET
 orig=Path(__file__).resolve().parent
 D=Path(sys.argv[1]).resolve()
 app=D/'stage/Ciallo.app'
@@ -63,16 +64,7 @@ def build(arch):
     run('productbuild','--distribution',out/'Distribution.xml','--package-path',out/'packages',product)
     print(product.name,product.stat().st_size,flush=True)
     run('pkgutil','--expand-full',product,out/'inspect')
-    if arch == 'arm64':
-        # Use the already signed native app. No scripts or separate runtime.
-        image_root = out / 'image-root'
-        image_root.mkdir()
-        run('/usr/bin/ditto', dest, image_root / 'Ciallo.app')
-        (image_root / 'Applications').symlink_to('/Applications', target_is_directory=True)
-        image = product.with_suffix('.dmg')
-        run('hdiutil', 'create', '-fs', 'HFS+', '-format', 'UDZO', '-volname', 'Ciallo',
-            '-srcfolder', image_root, image)
-        print(image.name, image.stat().st_size, flush=True)
+    create_disk_image(dest, product.with_suffix('.dmg'))
     print('Ready for inspection',arch,flush=True)
 if __name__=='__main__':
     for arch in (sys.argv[2:] or ['universal','arm64','x86_64']):
