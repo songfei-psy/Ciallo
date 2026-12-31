@@ -1,0 +1,36 @@
+name: Render README screenshots
+on:
+  push:
+    branches: [docs/readme-screenshots]
+    paths:
+      - 'docs/screenshot-fixture.swift'
+      - '.github/workflows/readme-screenshots.yml'
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Render real macOS views with fictitious data
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/Ciallo.app"
+          mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$RUNNER_TEMP/screens"
+          cp mac/Info.plist "$app/Contents/"
+          cp mac/art/Ciallo.png "$app/Contents/Resources/CialloMark.png"
+          sed '/^\/\/ The release/,$d' mac/main.swift > "$RUNNER_TEMP/main.swift"
+          echo 'func execute(_ data:Dict) -> Dict { fatalError("Network and live data are disabled") }' >> "$RUNNER_TEMP/main.swift"
+          cat docs/screenshot-fixture.swift >> "$RUNNER_TEMP/main.swift"
+          xcrun swiftc -swift-version 5 -whole-module-optimization -target "$(uname -m)-apple-macosx14.0" -framework AppKit -framework LocalAuthentication -framework UserNotifications -framework SwiftUI "$RUNNER_TEMP/main.swift" mac/Actions.swift mac/Agent.swift mac/App.swift mac/Design.swift mac/Model.swift mac/Profile.swift mac/SheetSettings.swift mac/*Page.swift -o "$app/Contents/MacOS/CCNN"
+          "$app/Contents/MacOS/CCNN" "$RUNNER_TEMP/screens" -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN
+      - uses: actions/upload-artifact@v4
+        with:
+          name: readme-screenshots
+          path: ${{ runner.temp }}/screens/*.png
+          if-no-files-found: error
+          retention-days: 2
