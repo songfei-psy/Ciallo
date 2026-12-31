@@ -7,7 +7,7 @@
 <p align="center"><strong>你只管更新组会安排，剩下的交给 Ciallo！</strong></p>
 
 <p align="center">
-  🍎 macOS 14+　·　Apple Silicon 与 Intel　·　<a href="https://github.com/songfei-psy/Ciallo/releases/tag/v1.0.1">v1.0.1</a>　·　<a href="LICENSE">MIT</a>
+  🍎 macOS 14+　·　Apple Silicon 与 Intel　·　<a href="https://github.com/songfei-psy/Ciallo/releases/tag/v1.0.2">v1.0.2</a>　·　<a href="LICENSE">MIT</a>
 </p>
 
 <p align="center">
@@ -62,24 +62,26 @@ Ciallo 是一款在 Mac 本地运行的实验室组会助手。学期初设好�
 
 ## 下载与安装
 
-在苹果菜单的「关于本机」中查看芯片或处理器，**选择一个对应的安装包**。三个版本功能相同，均内置 Python、Playwright 和专用浏览器。
+适用于 **macOS 14 及以上**。在苹果菜单的「关于本机」中查看芯片或处理器，选一个文件即可。升级前请先退出旧版。各版本功能相同，均内置 Python、Playwright 和专用浏览器。
 
-| 你的 Mac | 下载 v1.0.1 |
+| 你的 Mac | 下载 v1.0.2 |
 | :--- | :--- |
-| Apple 芯片，M 系列 | [Apple Silicon 版](https://github.com/songfei-psy/Ciallo/releases/download/v1.0.1/Ciallo-Mac-1.0.1-AppleSilicon.pkg) |
-| Intel 处理器 | [Intel 版](https://github.com/songfei-psy/Ciallo/releases/download/v1.0.1/Ciallo-Mac-1.0.1-Intel.pkg) |
-| 不确定芯片，或要分发给不同的 Mac | [通用版](https://github.com/songfei-psy/Ciallo/releases/download/v1.0.1/Ciallo-Mac-1.0.1-Universal.pkg) |
+| Apple 芯片，M 系列 | [拖放安装（DMG，推荐）](https://github.com/songfei-psy/Ciallo/releases/download/v1.0.2/Ciallo-Mac-1.0.2-AppleSilicon.dmg) · [Apple Silicon 版（PKG）](https://github.com/songfei-psy/Ciallo/releases/download/v1.0.2/Ciallo-Mac-1.0.2-AppleSilicon.pkg) |
+| Intel 处理器 | [Intel 版](https://github.com/songfei-psy/Ciallo/releases/download/v1.0.2/Ciallo-Mac-1.0.2-Intel.pkg) |
+| 不确定芯片，或要分发给不同的 Mac | [通用版](https://github.com/songfei-psy/Ciallo/releases/download/v1.0.2/Ciallo-Mac-1.0.2-Universal.pkg) |
 
-双击 `.pkg` 文件，按提示安装，再从「应用程序」打开 Ciallo。
+**Apple 芯片 Mac 上安装器窗口空白？** 退出安装器，改用上方的 DMG。双击打开镜像，将 Ciallo 拖到旁边的 Applications 文件夹，等待复制完成。推出镜像后，从「应用程序」启动 Ciallo。无需再运行 PKG。
 
-安装包未使用 Apple Developer ID 签名，也未经 Apple 公证。macOS 可能阻止安装。请从[官方发布页](https://github.com/songfei-psy/Ciallo/releases)下载，核对 [SHA-256 校验值](https://github.com/songfei-psy/Ciallo/releases/download/v1.0.1/SHA256SUMS.txt)，并遵循设备的安全策略。
+使用 PKG 时，双击文件并按 macOS 安装器提示操作。
+
+应用与安装包均未使用 Apple Developer ID 签名，也未经 Apple 公证。macOS 可能阻止安装或首次启动。请从[官方发布页](https://github.com/songfei-psy/Ciallo/releases)下载，核对 [SHA-256 校验值](https://github.com/songfei-psy/Ciallo/releases/download/v1.0.2/SHA256SUMS.txt)，并遵循设备的安全策略。遇到安全提示时请参阅 [Apple 官方说明](https://support.apple.com/zh-cn/102445)。
 
 <details>
 <summary>如何校验安装包和升级旧版？</summary>
 
-在安装包所在目录打开终端，执行 `shasum -a 256 Ciallo-Mac-1.0.1-*.pkg`。把输出与同一版本校验文件中对应文件名的值逐一比对。若不一致，请停止安装。
+在下载目录打开终端，执行 `shasum -a 256 Ciallo-Mac-1.0.2-AppleSilicon.dmg`，其他版本请换成实际文件名。把输出与同一版本校验文件中对应文件名的值比对。若不一致，请停止安装。
 
-升级前请退出旧版。完成安装后，从「应用程序」打开一次 Ciallo。已启用的后台会同步更新，原计划和文档设置会保留。如果看到后台读取规则的更新提示，请在「设置 → 通知与文献」中点击「同步读取规则」。
+完成安装后，从「应用程序」打开一次 Ciallo。此版沿用原计划和文档设置。如果看到后台读取规则的更新提示，请在「设置 → 通知与文献」中点击「同步读取规则」。
 
 </details>
 

@@ -38,8 +38,20 @@ jobs:
             [[ "$GITHUB_REF_NAME" == main ]]
           fi
           echo "TAG=v$version" >> "$GITHUB_ENV"
-      - name: Test, build and verify all three installers
+      - name: Test, build and verify packages and the Apple Silicon disk image
         run: bash packaging/build.sh "$RUNNER_TEMP/ciallo"
+      - name: Install the Apple Silicon package on the clean hosted runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          test ! -e /Applications/Ciallo.app
+          pkg="$RUNNER_TEMP/ciallo/release/Ciallo-Mac-${TAG#v}-AppleSilicon.pkg"
+          /usr/sbin/installer -showChoicesXML -pkg "$pkg" -target /
+          sudo /usr/sbin/installer -pkg "$pkg" -target /
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' /Applications/Ciallo.app/Contents/Info.plist)" = "${TAG#v}"
+          codesign --verify --deep --strict /Applications/Ciallo.app
+          /Applications/Ciallo.app/Contents/MacOS/CCNN --check-worker --browsers
       - name: Publish release with checksums
         shell: bash
         env:
@@ -48,4 +60,4 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/ciallo/release"
           shasum -a 256 -c SHA256SUMS.txt
-          gh release create "$TAG" ./*.pkg SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Ciallo $TAG · macOS" --notes-file "$GITHUB_WORKSPACE/docs/release.md"
+          gh release create "$TAG" ./*.pkg ./*.dmg SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Ciallo $TAG · macOS" --notes-file "$GITHUB_WORKSPACE/docs/release.md"
