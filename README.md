@@ -47,3 +47,9 @@
 | 整体构想 | Fei Song |
 | 软件命名和图标创意 | Mack Ma |
 | 全部技术实现 | Codex |
+
+## 许可
+
+Ciallo 的原创源码（含 V1.0）采用 [MIT 许可证](LICENSE)。使用、修改和再分发时请保留版权和许可声明。
+
+项目名称及[图标](mac/art/Ciallo.png)单独说明，源码许可不授予图标的独立再利用权。Python、Playwright、Firefox、Chromium 等第三方组件各自遵循原许可，详见[组件及来源](packaging/Notices/Components.txt)与安装包内的许可文件。
