@@ -1,0 +1,67 @@
+name: Reproduce Apple installer issue
+on:
+  push:
+    branches: [fix/macos-installer-blank-window]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'songfei-psy/Ciallo'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - name: Verify the public Apple Silicon build by digest
+        run: |
+          set -euo pipefail
+          sw_vers
+          test "$(uname -m)" = arm64
+          curl -fLsS --retry 3 -o app.pkg 'https://github.com/songfei-psy/Ciallo/releases/download/v1.0.1/Ciallo-Mac-1.0.1-AppleSilicon.pkg'
+          echo '88d949e207b070260e65770a6a5f669fbcb3af6493846c998aa471e4ec30e946  app.pkg' | shasum -a 256 -c -
+          pkgutil --expand app.pkg expanded
+          cat expanded/Distribution
+          ls -R expanded/Resources
+          cat expanded/Ciallo-core.pkg/PackageInfo | cut -c1-260 | head -25
+          /usr/sbin/installer -showChoicesXML -pkg app.pkg -target /
+      - name: Observe only the Installer window on this clean runner
+        if: success()
+        continue-on-error: true
+        run: |
+          set -eu
+          cat > window.swift <<'SWIFT'
+          import AppKit
+          let rows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String:Any]] ?? []
+          for w in rows where w[kCGWindowOwnerName as String] as? String == "Installer" {
+              guard let id = w[kCGWindowNumber as String] as? Int, let bounds = w[kCGWindowBounds as String] as? [String: Any], (bounds["Width"] as? Int ?? 0) > 450 else {continue}
+              print(id)
+              break
+          }
+          SWIFT
+          xcrun swiftc window.swift -o window
+          open -a Installer "$PWD/app.pkg"
+          sleep 10
+          id=$(./window)
+          if [[ -n "$id" ]]; then
+            echo "Installer window found"
+            screencapture -x -o -l "$id" installer.png || true
+          fi
+          /usr/bin/log show --last 15s --style compact --predicate 'process == "Installer" AND (messageType == error OR messageType == fault)' | tail -35 || true
+          killall Installer || true
+      - name: Test actual install and run the installed app in offline self-test mode
+        run: |
+          set -euo pipefail
+          test ! -e /Applications/Ciallo.app
+          sudo /usr/sbin/installer -verboseR -pkg "$PWD/app.pkg" -target /
+          pkgutil --pkg-info org.ccnn.meeting.assistant.pkg
+          codesign --verify --deep --strict /Applications/Ciallo.app
+          /Applications/Ciallo.app/Contents/MacOS/CCNN --check-worker
+          echo "Installed app offline checks passed"
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('installer.png') != ''
+        with:
+          name: installer-${{ matrix.os }}
+          path: installer.png
+          retention-days: 3
