@@ -1,0 +1,27 @@
+name: WKWebView isolated room checks
+on:
+  push:
+    branches: ['experiment/wk-rooms']
+    paths: ['.github/workflows/wk-rooms.yml', 'room-check/**']
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 15
+    if: github.repository == 'songfei-psy/Ciallo' && github.ref == 'refs/heads/experiment/wk-rooms'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check native login persistence with synthetic data, then check anonymous reachability
+        run: |
+          sw_vers -productVersion
+          uname -m
+          bash room-check/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: standalone-room-check
+          path: ${{ runner.temp }}/Ciallo-Room-Check.dmg
+          if-no-files-found: error
+          retention-days: 2
