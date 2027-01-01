@@ -73,7 +73,9 @@ import AppKit
               ("PKU_PORTAL","https://portal.pku.edu.cn/","pku.edu.cn"),
               ("TENCENT_WEB","https://meeting.tencent.com/user-center/personal-information","meeting.tencent.com")
             ] {
-                let result=await Landing(domain).check(url)
+                let landing = Landing(domain)
+                let result = await landing.check(url)
+                withExtendedLifetime(landing) {}
                 print("ENTRY",name,result)
             }
             exit(0)
