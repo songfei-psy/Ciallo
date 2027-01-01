@@ -143,11 +143,16 @@ func pause(_ milliseconds: UInt64) async {try? await Task.sleep(nanoseconds:mill
         if state != "WAIT" {return state}
         guard ready,let web=view,sameSite(web.url) else{return "WAIT"}
         let args=["op":op,"day":target.day,"room":target.room,"topic":target.topic,"rid":lastRID]
-        do {
-            let result=try await web.callAsyncJavaScript("return ("+js+")({op,day,room,topic,rid});",arguments:args,in:nil,in:.defaultClient)
-            guard sameSite(web.url),state=="WAIT" else {return "REDIRECT"}
-            return (result as? String) ?? "SCRIPT"
-        } catch {return ready ? "SCRIPT":"WAIT"}
+        let value: String = await withCheckedContinuation { continuation in
+            web.callAsyncJavaScript("return ("+js+")({op,day,room,topic,rid});",arguments:args,in:nil,in:.defaultClient) { result in
+                switch result {
+                case .success(let output): continuation.resume(returning:output as? String ?? "SCRIPT")
+                case .failure: continuation.resume(returning:"SCRIPT")
+                }
+            }
+        }
+        guard sameSite(web.url),state=="WAIT" else {return "REDIRECT"}
+        return value=="SCRIPT" && !ready ? "WAIT" : value
     }
     func waitFor(_ op:String, _ seconds:Double=22) async -> String {
         let end=ProcessInfo.processInfo.systemUptime+seconds
