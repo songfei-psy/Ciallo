@@ -17,7 +17,7 @@ from .notice import SHEET, InputError, notice, day_text, meeting_id, WEEKDAYS
 from .sheet import example, online, verify, sheet_url
 from .papers import collect, download, doi
 
-VERSION = "1.0.2"
+VERSION = "1.1.0"
 APP_TITLE = "Ciallo ～(∠・ω< )⌒★!"
 ARTWORK = Path(__file__).resolve().parent.parent / "mac" / "art" / "Ciallo.png"
 

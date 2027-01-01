@@ -1,4 +1,5 @@
 """Interactive login and day checks on the dedicated campus portal profile."""
+from . import webkit
 from contextlib import contextmanager
 import json
 import time
@@ -66,6 +67,20 @@ def remember(context,directory):
 
 @contextmanager
 def site(visible=False):
+    if webkit.enabled():
+        try:
+            with webkit.context("room",visible) as ctx:
+                page=ctx.new_page()
+                response=page.goto(STATUS_URL,wait_until="load",timeout=16500)
+                if visible and not authenticated(page) and not login_needed(page):
+                    response=page.goto(URL,wait_until="load",timeout=14000)
+                if not response.ok or not campus_url(page.url):
+                    raise InputError("未到达指定的校内预约页，请检查校园网连接。")
+                page.wait_for_timeout(400)
+                yield page
+        except webkit.Error as exc:
+            raise InputError("校内页面暂不可用，请确认校园网或重新登录。") from exc
+        return
     try:
         from playwright.sync_api import sync_playwright, Error
     except ImportError:
@@ -111,7 +126,10 @@ def authenticated(page):
 
 
 def open_portal():
-    from playwright.sync_api import Error
+    if webkit.enabled():
+        Error=webkit.Error
+    else:
+        from playwright.sync_api import Error
     with site(visible=True) as page:
         page.bring_to_front()
         deadline=time.monotonic()+900
@@ -123,7 +141,8 @@ def open_portal():
                 if authenticated(page):
                     page.wait_for_timeout(800)
                     if authenticated(page) and campus_url(page.url):
-                        remember(page.context,data_dir()/"firefox")
+                        if not webkit.enabled():
+                            remember(page.context,data_dir()/"firefox")
                         return {"message":"已登录。请核对计划中各日期的可用情况。"}
         except Error:
             pass

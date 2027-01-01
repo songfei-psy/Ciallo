@@ -11,6 +11,8 @@ if [[ -z "${CIALLO_PAYLOAD:-}" ]]; then
     export CIALLO_PAYLOAD="$OUT/payload"
 fi
 bash mac/build.sh "$OUT/stage"
+xcrun swiftc -module-cache-path "$OUT/stage/swift-cache" tests/WebScripts.swift -framework JavaScriptCore -o "$OUT/check-scripts"
+"$OUT/check-scripts"
 "$PY" -B packaging/package.py "$OUT"
 "$PY" -B packaging/verify.py "$OUT"
 (cd "$OUT/release" && shasum -a 256 -c SHA256SUMS.txt)

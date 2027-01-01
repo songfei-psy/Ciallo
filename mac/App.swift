@@ -102,7 +102,21 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate {
         // Start without assigning a default button when macOS enters the key loop.
         window.makeFirstResponder(nil)
         m.start()
-        timer=Timer.scheduledTimer(withTimeInterval:30,repeats:true){[weak self] _ in self?.checkUpdates()}
+        timer=Timer.scheduledTimer(withTimeInterval:30,repeats:true){[weak self] _ in
+            self?.handleWake()
+            self?.checkUpdates()
+        }
+    }
+    func handleWake(){
+        guard m.loaded,!m.busy,let revision=m.agent.takeWake() else{return}
+        m.task("正在执行已启用的计划，请勿退出。",work:{
+            ["code":Int(Scheduler.tick(revision))]
+        }) { [weak self] result in
+            if result["code"] as? Int != 0 {
+                self?.m.message("后台计划未完成，请检查运行记录。",true)
+            }
+            self?.stamp=""
+        }
     }
     // While left open, follow the local inbox without polling the web.
     func checkUpdates(){

@@ -206,6 +206,7 @@ final class Model:ObservableObject {
     }
     func session(_ k:String)->String {
         let last=board.mapAt("sessions").mapAt(k)
+        if sessions[k]==nil {return last.s("state")=="login" ? "login":"unknown"}
         let remembered=defaults.string(forKey:"loginDate."+k) ?? ""
         if !remembered.isEmpty && remembered>=last.s("stamp"){return "checked"}
         if let state=sessions[k], state=="login" {return state}
@@ -337,7 +338,7 @@ final class Model:ObservableObject {
         task("正在临时目录验证组会流程…",work:{["code":Int(Scheduler.selfTest(browsers:true))]}) {r in
             let status=Int32(r["code"] as? Int ?? 1)
             self.diagnostic=Scheduler.checkMessage(status)
-            if status==0 {self.diagnostic=self.diagnostic.replacingOccurrences(of:"两套浏览器文件完整",with:"两套浏览器离线启动成功")}
+            if status==0 {self.diagnostic=self.diagnostic.replacingOccurrences(of:"内置运行环境完整",with:"四个平台的 WebKit 离线检查通过")}
             self.show(.diagnostic)
         }
     }

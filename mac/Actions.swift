@@ -35,7 +35,7 @@ extension Model {
         }
     }
     func resetSessionData(){
-        reviews=[:];sessions=[:];expanded="";manual=[:];sample=false;editing=false;manualTerm=nil
+        reviews=[:];expanded="";manual=[:];sample=false;editing=false;manualTerm=nil
     }
     func reviewPlan(){
         guard !busy else{return}

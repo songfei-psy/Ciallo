@@ -1,4 +1,5 @@
 """Browser adapter for the SJTU cloud meeting service."""
+from . import webkit
 from contextlib import contextmanager
 from urllib.parse import urlsplit
 import time
@@ -59,8 +60,42 @@ def _remember(ctx,folder):
             os.unlink(name)
 
 
+def _authenticate(page,visible):
+    page.goto(HOME,wait_until="domcontentloaded",timeout=26000)
+    if visible:
+        page.bring_to_front()
+    start=time.monotonic()
+    clicked=False
+    while time.monotonic()-start < (900 if visible else 16):
+        if page.is_closed():
+            raise InputError("登录窗口已关闭，请重新核对。")
+        page.wait_for_timeout(400)
+        if signed_in(page):
+            page.wait_for_timeout(750)
+            if signed_in(page):
+                break
+        if trusted(page.url):
+            btn=page.get_by_text(re.compile(r"^\s*jAccount\s*登录\s*$",re.I))
+            if btn.count()==1 and btn.first.is_visible() and not clicked:
+                clicked=True
+                btn.first.click()
+        if not visible and "jaccount.sjtu.edu.cn"==urlsplit(page.url).hostname and time.monotonic()-start>4:
+            break
+    if not signed_in(page):
+        raise InputError("交大登录未完成或已失效，请点「登录交大」重新认证。")
+
+
 @contextmanager
 def session(visible=False):
+    if webkit.enabled():
+        try:
+            with webkit.context("sjtu",visible) as ctx:
+                page=ctx.new_page()
+                _authenticate(page,visible)
+                yield page
+        except webkit.Error as exc:
+            raise InputError("无法完成交大网页操作，请核对登录状态和网络。") from exc
+        return
     try:
         from playwright.sync_api import sync_playwright, Error
     except ImportError:
@@ -80,28 +115,7 @@ def session(visible=False):
             _restore(ctx,folder)
             page=ctx.pages[0] if ctx.pages else ctx.new_page()
             page.set_default_timeout(6500)
-            page.goto(HOME,wait_until="domcontentloaded",timeout=26000)
-            if visible:
-                page.bring_to_front()
-            start=time.monotonic()
-            clicked=False
-            while time.monotonic()-start < (900 if visible else 16):
-                if page.is_closed():
-                    raise InputError("登录窗口已关闭，请重新核对。")
-                page.wait_for_timeout(400)
-                if signed_in(page):
-                    page.wait_for_timeout(750)
-                    if signed_in(page):
-                        break
-                if trusted(page.url):
-                    btn=page.get_by_text(re.compile(r"^\s*jAccount\s*登录\s*$",re.I))
-                    if btn.count()==1 and btn.first.is_visible() and not clicked:
-                        clicked=True
-                        btn.first.click()
-                if not visible and "jaccount.sjtu.edu.cn"==urlsplit(page.url).hostname and time.monotonic()-start>4:
-                    break
-            if not signed_in(page):
-                raise InputError("交大登录未完成或已失效，请点「登录交大」重新认证。")
+            _authenticate(page,visible)
             _remember(ctx,folder)
             yield page
             if not page.is_closed() and signed_in(page):

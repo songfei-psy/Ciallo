@@ -1,4 +1,5 @@
 """Offline health check for the copied Mac worker. No live session or ledger."""
+from . import webkit
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -83,16 +84,27 @@ def check(launch=False):
                 return {"code":16}
         except Exception:
             return {"code":16}
+    if packaged or webkit.enabled():
+        if launch:
+            if not webkit.enabled():
+                return {"code":12}
+            try:
+                from .wkcheck import exercise
+                exercise()
+            except Exception:
+                if os.environ.get("CIALLO_CHECK_DEBUG") == "1":
+                    import traceback
+                    traceback.print_exc()
+                return {"code":13}
+        try:
+            return {"code":0 if simulation() else 15}
+        except Exception:
+            return {"code":15}
     try:
         from playwright.sync_api import sync_playwright
         with sync_playwright() as driver:
             if not os.access(driver.firefox.executable_path,os.X_OK):
                 return {"code":13}
-            if packaged:
-                root=Path(os.environ["PLAYWRIGHT_BROWSERS_PATH"])
-                shell=list(root.glob("chromium_headless_shell-*/chrome-headless-shell-mac-*/chrome-headless-shell"))
-                if len(shell)!=1 or not os.access(shell[0],os.X_OK):
-                    return {"code":14}
             if launch:
                 # Use local HTML and disposable profiles only, never a school account.
                 for browser,code in ((driver.firefox,13),(driver.chromium,14)):

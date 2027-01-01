@@ -14,6 +14,24 @@ class InstallerTests(unittest.TestCase):
     def setUp(self):
         self.dist = ET.parse(ROOT / "packaging/Distribution.xml")
 
+    def test_release_identity_and_links(self):
+        info=plistlib.loads((ROOT/"mac/Info.plist").read_bytes())
+        version=info["CFBundleShortVersionString"]
+        self.assertRegex(version,r"^[0-9]+[.][0-9]+[.][0-9]+$")
+        self.assertEqual(info["CFBundleIdentifier"],"org.ccnn.meeting.assistant")
+        self.assertEqual(info["CFBundleDisplayName"],"Ciallo ～(∠・ω< )⌒★!")
+        self.assertIn(f'VERSION = "{version}"',(ROOT/"ccnn/gui.py").read_text())
+        self.assertTrue((ROOT/"packaging/Notices/Components.txt").read_text().startswith(f"Ciallo {version} "))
+        base=f"https://github.com/songfei-psy/Ciallo/releases/download/v{version}/"
+        files={f"Ciallo-Mac-{version}-{name}.{ext}" for name in ("AppleSilicon","Intel","Universal")
+               for ext in ("dmg","pkg")} | {"SHA256SUMS.txt","SHA256SUMS-DMG.txt"}
+        for path in ("README.md","docs/release.md"):
+            page=(ROOT/path).read_text()
+            for asset in files:
+                self.assertIn(f"({base}{asset})",page)
+            self.assertLess(page.index(".dmg)"),page.index(".pkg)"))
+            self.assertIn("WebKit",page)
+
     def test_uses_system_installer_pages(self):
         for tag in ("welcome", "conclusion"):
             with self.subTest(tag=tag):

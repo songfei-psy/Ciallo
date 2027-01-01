@@ -346,6 +346,23 @@ class Integration(unittest.TestCase):
                 with a.exclusive(self.base):
                     self.fail("two simultaneous runs")
 
+    def test_webkit_tick_respects_each_platform_authorization(self):
+        # Run the real ledger and scheduler against simulated pages only.
+        cfg=dict(enabled=True,revision="active",hour=9,
+                 terms=[term(room=False,video=True,monitor=["room"])])
+        (self.base/"plan.json").write_text(a.encode(cfg))
+        with patch.dict("os.environ",CIALLO_WEBKIT="1"):
+            def tick(revision):
+                return a.tick(dict(operation="auto_tick",revision=revision),self.base,self.time,
+                              factory=lambda *_:self.service)
+            self.assertTrue(tick("stale")["skipped"])
+            self.assertFalse(self.service.connected)
+            self.assertIn("lines",tick("active"))
+            self.assertTrue(tick("active")["skipped"])
+        self.assertIn(("room",False),self.service.connected)
+        self.assertFalse(self.room.writes)
+        self.assertEqual(len(self.video.writes),4)
+
     def test_tick_gate_and_single_daily_run(self):
         data={"operation":"auto_tick","revision":"test"}
         cfg={"enabled":True,"revision":"test","hour":9,"terms":[self.month]}

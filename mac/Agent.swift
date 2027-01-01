@@ -1,4 +1,5 @@
 import Foundation
+import AppKit
 import UserNotifications
 
 // Per-user launch agent. Nothing is installed until the user confirms the date list.
@@ -6,7 +7,7 @@ struct Scheduler {
     static let label="org.ccnn.meeting.autotasks"
     static let live=Scheduler(user:home)
     let user:URL
-    var base:URL { user.appendingPathComponent("Library/Application Support/CCNN/automation") }
+    var base:URL { user.appendingPathComponent("Library/Application Support/\(supportDirectory)/automation") }
     var plan:URL { base.appendingPathComponent("plan.json") }
     var plist:URL { user.appendingPathComponent("Library/LaunchAgents/\(Self.label).plist") }
     var domain:String {"gui/\(getuid())"}
@@ -143,10 +144,45 @@ struct Scheduler {
         }
         _=completed.wait(timeout:.now()+4)
     }
-    static func tick(_ stamp:String)->Int32 {
+    // The scheduled process leaves a short-lived marker. It contains
+    // no commands or account state. The app must own the very same plan,
+    // then re-read it and pass the existing daily gate and exclusive lock.
+    var wakeFile:URL {base.appendingPathComponent("scheduled.wake")}
+    func offerWake(_ revision:String,now:Date=Date())throws {
+        let payload:Dict=["revision":revision,"expires":now.timeIntervalSince1970+90]
+        try JSONSerialization.data(withJSONObject:payload).write(to:wakeFile,options:.atomic)
+    }
+    func takeWake(now:Date=Date())->String? {
+        guard let data=try? Data(contentsOf:wakeFile),
+              let marker=try? JSONSerialization.jsonObject(with:data) as? Dict,
+              let expiry=marker["expires"] as? Double,
+              (0...90).contains(expiry-now.timeIntervalSince1970) else{return nil}
+        let cfg=config, revision=marker.s("revision")
+        guard cfg.flag("enabled"),cfg.s("revision")==revision,owns(cfg),
+              let build=Int(Bundle.main.infoDictionary?.s("CFBundleVersion") ?? ""),
+              (try? runnerBuild(runner(revision))) == build,
+              unlink(wakeFile.path)==0 else{return nil}
+        return revision
+    }
+    func delegateWake(_ revision:String)->Bool {
+        guard let id=Bundle.main.bundleIdentifier,owns(config) else{return false}
+        let open=NSRunningApplication.runningApplications(withBundleIdentifier:id).contains {
+            $0.processIdentifier != getpid() && $0.activationPolicy == .regular && !$0.isTerminated
+        }
+        guard open else{return false}
+        do {try offerWake(revision)} catch {return false}
+        for _ in 0..<160 {
+            if !fm.fileExists(atPath:wakeFile.path) {return true}
+            Thread.sleep(forTimeInterval:0.5)
+        }
+        // Whoever unlinks the marker owns the run. Fall back if the GUI quit.
+        return unlink(wakeFile.path) != 0 && errno == ENOENT
+    }
+    static func tick(_ stamp:String,delegateToApp:Bool=false)->Int32 {
         let cfg=live.config
         guard !stamp.isEmpty,cfg["revision"] as? String==stamp,cfg["enabled"] as? Bool==true,
               let hour=cfg["hour"] as? Int,calendar.component(.hour,from:Date())>=hour else{return 0}
+        if delegateToApp && live.delegateWake(stamp){return 0}
         let result=execute(request(cfg,manual:false))
         if let error=result["error"] as? String {
             let note="\(fmt.string(from:Date()))  \(error)"
@@ -170,7 +206,7 @@ struct Scheduler {
         switch code {
         case 0: return """
         ✓  临时后台副本启动成功
-        ✓  内置运行环境及两套浏览器文件完整
+        ✓  内置运行环境完整
         ✓  模拟两校核对，未提交任何预约
         ✓  会前两天生成一份 12 月 23 日样例通知
         ✓  同日重复唤醒时跳过，通知未重复生成
@@ -179,9 +215,9 @@ struct Scheduler {
         未安装后台任务。真实登录状态请用「月度预约」的只读核对检查。
         """
         case 11: return "内置运行组件无法启动，请重新安装 Ciallo。"
-        case 12: return "内置浏览器驱动未就绪，请重新安装完整的 Ciallo。"
-        case 13: return "内置预约浏览器无法启动，请检查应用是否完整。"
-        case 14: return "内置腾讯文档浏览器无法启动，请检查应用是否完整。"
+        case 12: return "无法连接系统 WebKit，请重新打开 Ciallo。"
+        case 13: return "系统 WebKit 离线测试未通过，请检查应用完整性。"
+        case 14: return "腾讯文档离线测试未通过，请检查应用完整性。"
         case 16: return "内置安全证书未通过自检，请重新安装完整的 Ciallo。"
         case 15: return "样例排期或通知生成未能通过检查。请检查应用完整性和临时目录权限。"
         default: return "临时后台程序自检没有完成，请检查应用副本和临时目录权限。编号 \(code)"
@@ -205,6 +241,13 @@ struct Scheduler {
             try test.install(terms:terms,hour:9,ctl:ctl)
             guard test.enabled,test.owns(test.config),actions.last=="bootstrap" else{return 2}
             let old=test.runner(test.config["revision"] as! String)
+            let rev=test.config.s("revision"),now=Date()
+            try test.offerWake("not-this-plan",now:now)
+            guard test.takeWake(now:now)==nil else{return 9}
+            try test.offerWake(rev,now:now)
+            guard test.takeWake(now:now.addingTimeInterval(91))==nil else{return 9}
+            try test.offerWake(rev,now:now)
+            guard test.takeWake(now:now)==rev,test.takeWake(now:now)==nil else{return 9}
             // Launch the exact copied executable, with an isolated diagnostic entry point.
             let child=Process()
             child.executableURL=old.appendingPathComponent("Contents/MacOS/CCNN")

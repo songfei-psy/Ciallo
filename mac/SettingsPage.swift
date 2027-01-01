@@ -137,8 +137,9 @@ struct SettingsPage:View {
                 HStack{
                     if k=="video" { VideoPicker(m:m) }
                     else {Text("北大会议室").type(15,ink,.semibold)}
-                    if s=="login" {Tag("上次需登录",amber).fixedSize()}
-                    else if s=="checked" {Tag("上次验证通过").fixedSize()}
+                    if s=="login" {Tag("请登录",amber).fixedSize()}
+                    else if s=="checked" {Tag("本次已验证").fixedSize()}
+                    else {Tag("待登录").fixedSize()}
                 }
                 Caption(k=="video" ? (m.enabled && Scheduler.canBook(m.config) ? "本次组会、月度预约和后台共用此账号。已启用的自动补订将继续执行。":"本次组会、月度预约和后台共用此账号。切换时保留已有预约。"):"需要可信校园网，HTTP 平台需本人输入图片验证码。")
             }.frame(maxWidth:.infinity,alignment:.leading)
@@ -147,9 +148,7 @@ struct SettingsPage:View {
     }
     @ViewBuilder var login:some View{
         VStack(alignment:.leading,spacing:16){
-            if !m.enabled {
-                Caption("首次使用请在下方登录腾讯会议账号和校内会议室。只读核对无需填写预约资料。")
-            }
+            Caption("使用 macOS 自带的 WebKit。退出后请按需重新登录，后台核对不会弹出登录窗口。")
             sessionLine("video")
             if t.pku { PKUFields(m:m) }
             Rule()

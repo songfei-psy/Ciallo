@@ -1,4 +1,5 @@
 """PKU Tencent Education and PKU resource reservation. Separate from rooms and SJTU."""
+from . import webkit
 from contextlib import contextmanager
 from urllib.parse import urlsplit
 import re
@@ -45,6 +46,13 @@ def keep_session(ctx,folder):
 
 @contextmanager
 def browser(*,interactive_login=False):
+    if webkit.enabled():
+        try:
+            with webkit.context("pku",interactive_login) as ctx:
+                yield ctx
+        except webkit.Error as exc:
+            raise InputError("北大视频页面无法读取，请检查登录状态和网络。") from exc
+        return
     try:
         from playwright.sync_api import sync_playwright, Error
     except ImportError:
@@ -283,7 +291,8 @@ def login():
         until(ctx,signed,"请重新登录腾讯会议网页，点击头像进入个人资料并确认账号为北京大学。",900)
         if not school(hall,True):
             raise InputError(error_login())
-        keep_session(ctx,root()/"firefox")
+        if not webkit.enabled():
+            keep_session(ctx,root()/"firefox")
         return dict(message="已登录北大视频及信息门户，可只读核对本月。")
 
 
@@ -915,5 +924,6 @@ def session(fields=None,*,active=lambda:True):
         visit(home,PORTAL)
         until(ctx,lambda:portal_ready(home),"北大信息门户会话已失效，请重新登录北大视频。",22)
         hall=open_hall(ctx,home)
-        keep_session(ctx,root()/"firefox")
+        if not webkit.enabled():
+            keep_session(ctx,root()/"firefox")
         yield Cloud(ctx,account,hall,fields,active)

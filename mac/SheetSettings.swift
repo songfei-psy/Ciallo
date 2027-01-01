@@ -20,12 +20,12 @@ enum SheetSettings {
 }
 
 extension Scheduler {
-    static let rosterBuild = 24
+    static let rosterBuild = 26
     var sheetFile:URL {base.appendingPathComponent("sheet.json")}
     func runnerBuild(_ bundle:URL) throws -> Int {
         let info=try Data(contentsOf:bundle.appendingPathComponent("Contents/Info.plist"))
         guard let p=try PropertyListSerialization.propertyList(from:info,format:nil) as? Dict,
-              p.s("CFBundleIdentifier")=="org.ccnn.meeting.assistant",
+              p.s("CFBundleIdentifier")==Bundle.main.bundleIdentifier,
               let build=Int(p.s("CFBundleVersion")),
               fm.isExecutableFile(atPath:bundle.appendingPathComponent("Contents/MacOS/CCNN").path)
         else {throw Fault.conflict}

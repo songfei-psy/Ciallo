@@ -188,7 +188,7 @@ struct MonthPage:View {
                     Act("仅测试预填","",.small){m.manualBooking(k,preview:true)}.disabled(review.picked.count != 1)
                     Act("复核所选预约","chevron.right",.small){m.prepareSubmit(k)}.disabled(review.picked.isEmpty)
                 }
-                Caption("手动预约独立于后台。核对结果保留 10 分钟，提交前会再次检查。")
+                Caption("手动预约独立于后台。核对结果保留 10 分钟，提交前会再次检查。平台可能记住预填内容。")
             }
         }.panel(16)
     }

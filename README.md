@@ -7,7 +7,7 @@
 <p align="center"><strong>你只管更新组会安排，剩下的交给 Ciallo！</strong></p>
 
 <p align="center">
-  🍎 macOS 14+　·　Apple Silicon 与 Intel　·　<a href="https://github.com/songfei-psy/Ciallo/releases/tag/v1.0.2">v1.0.2</a>　·　<a href="LICENSE">MIT</a>
+  🍎 macOS 14+　·　Apple Silicon 与 Intel　·　<a href="https://github.com/songfei-psy/Ciallo/releases/tag/v1.1.0">v1.1.0</a>　·　<a href="LICENSE">MIT</a>
 </p>
 
 <p align="center">
@@ -62,13 +62,13 @@ Ciallo 是一款在 Mac 本地运行的实验室组会助手。学期初设好�
 
 ## 下载与安装
 
-适用于 **macOS 14 及以上**。在苹果菜单中打开「关于本机」，查看「芯片」或「处理器」，选择下方一个 DMG 即可。三个版本功能相同，都内置 Python、Playwright 和专用浏览器。
+适用于 **macOS 14 及以上**。在苹果菜单中打开「关于本机」，查看「芯片」或「处理器」，选择下方一个 DMG 即可。三个版本功能相同，均使用 macOS 自带的 WebKit，无需另装 Python 或浏览器。
 
-| 你的 Mac | 下载 DMG · v1.0.2 | 大小 |
+| 你的 Mac | 下载 DMG · v1.1.0 | 大小 |
 | :--- | :--- | ---: |
-| Apple M 系列芯片 | **[Apple 芯片版（Apple Silicon）](https://github.com/songfei-psy/Ciallo/releases/download/v1.0.2/Ciallo-Mac-1.0.2-AppleSilicon.dmg)** | 300 MB |
-| Intel 处理器 | **[Intel 版](https://github.com/songfei-psy/Ciallo/releases/download/v1.0.2/Ciallo-Mac-1.0.2-Intel.dmg)** | 320 MB |
-| 不确定芯片，或想把同一文件发给不同机型的同学 | **[通用版（Universal）](https://github.com/songfei-psy/Ciallo/releases/download/v1.0.2/Ciallo-Mac-1.0.2-Universal.dmg)** | 621 MB |
+| Apple M 系列芯片 | **[Apple 芯片版（Apple Silicon）](https://github.com/songfei-psy/Ciallo/releases/download/v1.1.0/Ciallo-Mac-1.1.0-AppleSilicon.dmg)** | 约 15 MB |
+| Intel 处理器 | **[Intel 版](https://github.com/songfei-psy/Ciallo/releases/download/v1.1.0/Ciallo-Mac-1.1.0-Intel.dmg)** | 约 15 MB |
+| 不确定芯片，或想把同一文件发给不同机型的同学 | **[通用版（Universal）](https://github.com/songfei-psy/Ciallo/releases/download/v1.1.0/Ciallo-Mac-1.1.0-Universal.dmg)** | 约 23 MB |
 
 ### 拖放安装
 
@@ -76,21 +76,21 @@ Ciallo 是一款在 Mac 本地运行的实验室组会助手。学期初设好�
 2. 将 **Ciallo** 拖到镜像窗口里的 **Applications（应用程序）** 文件夹。如果已安装旧版，按提示选择「替换」。
 3. 等待复制完成，推出磁盘镜像。从访达的「应用程序」打开 Ciallo。
 
-如果之前的 PKG 安装器窗口空白，退出安装器后直接用 DMG 即可。已经装好 v1.0.2 的同学无需重装。
+升级会沿用旧版的排期链接、预约记录和后台计划。首次使用校内服务时，请到「设置 → 登录与资料」重新登录。
 
-应用和安装包未使用 Apple Developer ID 签名，也未经 Apple 公证。请核对 [DMG 的 SHA-256 校验值](https://github.com/songfei-psy/Ciallo/releases/download/v1.0.2/SHA256SUMS-DMG.txt)，并遵循设备的安全策略。如遇安全提示，请参阅 [Apple 官方说明](https://support.apple.com/zh-cn/102445)。
+应用和安装包未使用 Apple Developer ID 签名，也未经 Apple 公证。请核对 [DMG 的 SHA-256 校验值](https://github.com/songfei-psy/Ciallo/releases/download/v1.1.0/SHA256SUMS-DMG.txt)，并遵循设备的安全策略。如遇安全提示，请参阅 [Apple 官方说明](https://support.apple.com/zh-cn/102445)。
 
 <details>
 <summary>备用下载 · 使用 macOS 安装器（PKG）</summary>
 
-需要用 macOS 安装器时，可选择 [Apple 芯片版 PKG](https://github.com/songfei-psy/Ciallo/releases/download/v1.0.2/Ciallo-Mac-1.0.2-AppleSilicon.pkg)、[Intel 版 PKG](https://github.com/songfei-psy/Ciallo/releases/download/v1.0.2/Ciallo-Mac-1.0.2-Intel.pkg) 或 [通用版 PKG](https://github.com/songfei-psy/Ciallo/releases/download/v1.0.2/Ciallo-Mac-1.0.2-Universal.pkg)。核对 [PKG 的 SHA-256 校验值](https://github.com/songfei-psy/Ciallo/releases/download/v1.0.2/SHA256SUMS.txt) 后双击文件，按系统提示完成安装。DMG 和 PKG 二选一即可。
+需要用 macOS 安装器时，可选择 [Apple 芯片版 PKG](https://github.com/songfei-psy/Ciallo/releases/download/v1.1.0/Ciallo-Mac-1.1.0-AppleSilicon.pkg)、[Intel 版 PKG](https://github.com/songfei-psy/Ciallo/releases/download/v1.1.0/Ciallo-Mac-1.1.0-Intel.pkg) 或 [通用版 PKG](https://github.com/songfei-psy/Ciallo/releases/download/v1.1.0/Ciallo-Mac-1.1.0-Universal.pkg)。核对 [PKG 的 SHA-256 校验值](https://github.com/songfei-psy/Ciallo/releases/download/v1.1.0/SHA256SUMS.txt) 后双击文件，按系统提示完成安装。DMG 和 PKG 二选一即可。
 
 </details>
 
 <details>
 <summary>如何校验安装包和升级旧版？</summary>
 
-在下载目录打开终端，执行 `shasum -a 256 Ciallo-Mac-1.0.2-AppleSilicon.dmg`，其他版本请换成实际文件名。在对应格式的校验文件里找到同名文件，比对两处 SHA-256 值。若不一致，请停止安装。
+在下载目录打开终端，执行 `shasum -a 256 Ciallo-Mac-1.1.0-AppleSilicon.dmg`，其他版本请换成实际文件名。在对应格式的校验文件里找到同名文件，比对两处 SHA-256 值。若不一致，请停止安装。
 
 完成安装后，从「应用程序」打开一次 Ciallo。此版沿用原计划和文档设置。如果看到后台读取规则的更新提示，请在「设置 → 通知与文献」中点击「同步读取规则」。
 
@@ -122,7 +122,7 @@ Ciallo 是一款在 Mac 本地运行的实验室组会助手。学期初设好�
 - **交我办**使用 jAccount 登录云视频服务。
 - **北京大学**需要分别登录信息门户和腾讯会议网页。SSO 企业域名为 `pku`。先创建会议，再申请锁定资源，提交后请核对审批结果。
 - **北大线下会议室**需要可信的校园网环境。校内服务使用 HTTP，验证码和统一认证由本人完成。
-- **后台检查**依赖 Mac 的登录状态、网络连接和学校账号权限。登录过期时，请到「登录与资料」重新登录。
+- **后台检查**需要校内登录时，请保持 Ciallo 运行并登录对应平台。退出应用后，后台仍可读取公开排期，但无法复用学校登录状态。登录失效时只会提醒你核对，后台不会弹出网页。
 
 </details>
 
@@ -131,7 +131,7 @@ Ciallo 是一款在 Mac 本地运行的实验室组会助手。学期初设好�
 
 排期链接需允许持有链接的人免登录查看。请只填写可按这种方式分享的组会信息，不要填写电话、校园卡号、账号密码等资料。
 
-公开发行版没有预设课题组的文档链接。链接保存在当前 Mac 用户目录中，各平台的登录会话由专用浏览器目录管理。检索公开 PDF 时会向文献服务查询题目或 DOI。
+公开发行版没有预设课题组的文档链接。链接保存在当前 Mac 用户目录中。学校登录会话仅在本次运行期间保留，不从 Safari 或旧版浏览器导入。检索公开 PDF 时会向文献服务查询题目或 DOI。
 
 </details>
 
@@ -142,7 +142,7 @@ Ciallo 是一款在 Mac 本地运行的实验室组会助手。学期初设好�
 
 Ciallo 的原创源码（含 V1.0）采用 [MIT 许可证](LICENSE)。使用、修改和再分发时请保留版权和许可声明。项目名称及[图标](mac/art/Ciallo.png)单独说明，源码许可不授予图标的独立再利用权。
 
-Python、Playwright、Firefox、Chromium 等第三方组件各自遵循原许可，详见[组件及来源](packaging/Notices/Components.txt)与安装包中的许可文件。
+Mac 版使用系统 WebKit。Python 与 certifi 的许可见[组件及来源](packaging/Notices/Components.txt)和应用随附的许可文件。
 
 </details>
 

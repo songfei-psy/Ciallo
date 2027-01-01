@@ -1,6 +1,7 @@
 """Read visible cell values through the normal Tencent Docs name box and formula bar.
 No cookies, internal document APIs, edits or clipboard operations.
 """
+from . import webkit
 from contextlib import closing
 from dataclasses import dataclass, replace
 from datetime import date
@@ -263,6 +264,9 @@ def read_grid(grid, target, progress=lambda s: None):
 
 def visit(url, read, progress):
     url = sheet_url(url)
+    if webkit.enabled():
+        progress("正在连接腾讯文档…")
+        return webkit.visit_sheet(url, read)
     try:
         from playwright.sync_api import sync_playwright, Error
     except ImportError:

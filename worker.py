@@ -4,15 +4,11 @@ import os
 import sys
 if __name__=="__main__" and os.environ.get("CIALLO_EMBEDDED")=="1":
     from pathlib import Path
-    import platform
     resources=Path(__file__).resolve().parent
     runtime=resources/"runtime"
     if not sys.flags.isolated or Path(sys.prefix).resolve()!=runtime:
         raise SystemExit("Unexpected Python runtime")
     sys.path.insert(0,str(resources))
-    arch={"arm64":"arm64","x86_64":"x64"}[platform.machine()]
-    os.environ["PLAYWRIGHT_BROWSERS_PATH"]=str(resources/"browsers"/arch)
-    os.environ["PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD"]="1"
     import certifi
     os.environ["SSL_CERT_FILE"]=certifi.where()
 
@@ -80,7 +76,8 @@ def handle(data):
 
 if __name__ == "__main__":
     try:
-        result = handle(json.load(sys.stdin))
+        payload = json.loads(sys.stdin.readline()) if os.environ.get("CIALLO_WEBKIT")=="1" else json.load(sys.stdin)
+        result = handle(payload)
     except InputError as err:
         result = {"error": str(err)}
     except OSError:

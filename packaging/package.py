@@ -15,13 +15,7 @@ def native(path, arch):
     mode=stat.S_IMODE(path.stat().st_mode)
     single=path.with_name(path.name+'.thin')
     run(lipo,path,'-thin',arch,'-output',single)
-    if path.name=='node':
-        run('xcrun','strip','-x','-o',path,single)
-        single.unlink()
-        run('/usr/bin/codesign','-fs','-',path)
-        run('/usr/bin/codesign','--verify','--strict',path)
-    else:
-        single.replace(path)
+    single.replace(path)
     path.chmod(mode)
     assert archs(path)=={arch},path
 def build(arch):
@@ -32,19 +26,16 @@ def build(arch):
     out.mkdir(exist_ok=True)
     (out/'packages').mkdir(exist_ok=True)
     # Use the public, unpacked product, never the installed app or a user's profile.
-    browsers=app/'Contents/Resources/browsers'
     def ignore(d,entries):
-        if arch!="universal" and Path(d)==browsers:return set(entries)-{archdir}
         if Path(d)==app/'Contents':return {'_CodeSignature'}
         return set()
     shutil.copytree(app,dest,symlinks=True,ignore=ignore,copy_function=shutil.copy)
     r=dest/'Contents/Resources'
     if arch!='universal':
         metadata=r/'Notices/Components.txt'
-        metadata.write_text(metadata.read_text().replace('arm64 and x86_64',arch)
-            .replace('with the two platform-specific Node.js executables combined\ninto a universal binary','with the native Node.js executable (local symbols stripped)'))
+        metadata.write_text(metadata.read_text().replace('arm64 and x86_64',arch))
         rt=r/'runtime'
-        binaries=[dest/'Contents/MacOS/CCNN',rt/'Python',rt/'bin/python3',rt/'lib/python3.13/site-packages/playwright/driver/node',*rt.rglob('*.dylib'),*rt.rglob('*.so')]
+        binaries=[dest/'Contents/MacOS/CCNN',rt/'Python',rt/'bin/python3',*rt.rglob('*.dylib'),*rt.rglob('*.so')]
         for f in binaries:native(f,arch)
         print('Native files',arch,len(binaries),flush=True)
     run('codesign','-fs','-',dest)
