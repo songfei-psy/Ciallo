@@ -1,0 +1,60 @@
+name: WKWebView read-only compatibility check
+on:
+  push:
+    branches: ['experiment/wk-readonly']
+    paths: ['.github/workflows/wk-readonly.yml', 'wk-test/Reader.m', 'wk-test/probe.py', 'wk-test/grid.js']
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: macos-15
+    if: github.repository == 'songfei-psy/Ciallo' && github.ref == 'refs/heads/experiment/wk-readonly'
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile the standalone reader and generate an ephemeral public key
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          sw_vers -productVersion
+          uname -m
+          xcrun --sdk macosx clang -fobjc-arc -fblocks -mmacosx-version-min=14.0 -framework Cocoa -framework WebKit wk-test/Reader.m -o wk-test/wk-read
+          python3 -I -B -c 'import ast,pathlib; ast.parse(pathlib.Path("wk-test/probe.py").read_text())'
+          SSL="$(brew --prefix openssl@3)/bin/openssl"
+          "$SSL" genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$RUNNER_TEMP/once.key" 2>/dev/null
+          "$SSL" pkey -in "$RUNNER_TEMP/once.key" -pubout -out "$RUNNER_TEMP/recipient.pem"
+      - name: Share only the temporary public key
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-key-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/recipient.pem
+          retention-days: 1
+          if-no-files-found: error
+      - name: Await the encrypted single-case fixture
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          for n in {1..90}; do
+            if gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/wk-test/case-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.b64?ref=$GITHUB_REF_NAME" > "$RUNNER_TEMP/input.b64" 2>/dev/null; then
+              test "$(wc -c < "$RUNNER_TEMP/input.b64")" -lt 600
+              exit 0
+            fi
+            sleep 6
+          done
+          exit 1
+      - name: Run five fresh nonpersistent WKWebViews with the production parser
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/once.key" "$RUNNER_TEMP/input.b64"' EXIT
+          SSL="$(brew --prefix openssl@3)/bin/openssl"
+          "$SSL" base64 -d -A -in "$RUNNER_TEMP/input.b64" |
+            "$SSL" pkeyutl -decrypt -inkey "$RUNNER_TEMP/once.key" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -pkeyopt rsa_mgf1_md:sha256 |
+            python3 -I -B -u -X utf8 wk-test/probe.py
