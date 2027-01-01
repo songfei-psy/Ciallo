@@ -1,0 +1,22 @@
+name: Anonymous native entry checks
+on:
+  push:
+    branches: ['experiment/wk-rooms']
+    paths: ['.github/workflows/wk-entry.yml', 'entry-check/Entry.swift']
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 5
+    if: github.repository == 'songfei-psy/Ciallo' && github.ref == 'refs/heads/experiment/wk-rooms'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Render only the anonymous entry pages
+        run: |
+          sw_vers -productVersion
+          uname -m
+          xcrun swiftc -parse-as-library -swift-version 5 -target "$(uname -m)-apple-macosx14.0" -framework WebKit -framework AppKit entry-check/Entry.swift -o "$RUNNER_TEMP/entry"
+          "$RUNNER_TEMP/entry"
