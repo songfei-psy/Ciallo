@@ -5,11 +5,11 @@ import platform
 import subprocess
 import tempfile
 
-ARCHS = {
-    "AppleSilicon": {"arm64"},
-    "Intel": {"x86_64"},
-    "Universal": {"arm64", "x86_64"},
-}
+ARCHS = {"arm64", "x86_64"}
+
+
+def image_name(version):
+    return f"Ciallo-Mac-{version}-Universal.dmg"
 
 
 def run(*args, **kwargs):
@@ -17,15 +17,14 @@ def run(*args, **kwargs):
 
 
 def check_inventory(folder, version):
-    expected = {f"Ciallo-Mac-{version}-{label}.{ext}"
-                for label in ARCHS for ext in ("pkg", "dmg")}
-    actual = {f.name for f in folder.iterdir() if f.suffix in (".pkg", ".dmg") and f.is_file()}
-    if actual != expected:
-        raise ValueError(f"Unexpected or missing release files: {sorted(actual ^ expected)}")
+    expected = {image_name(version), "SHA256SUMS.txt"}
+    actual = {f.name for f in folder.iterdir() if f.is_file() and not f.is_symlink()}
+    if actual != expected or any(f.is_symlink() or not f.is_file() for f in folder.iterdir()):
+        raise ValueError("Expected exactly one universal DMG and its SHA256SUMS.txt")
 
 
 def create_disk_image(app, image):
-    """Copy the final signed app without modifying it or the original package."""
+    """Copy the signed app and the Applications shortcut into a read-only image."""
     if image.exists():
         raise FileExistsError(image)
     with tempfile.TemporaryDirectory(dir=image.parent.parent) as folder:
@@ -37,7 +36,7 @@ def create_disk_image(app, image):
     print(image.name, image.stat().st_size, flush=True)
 
 
-def verify_disk_image(image, reference, label, destination):
+def verify_disk_image(image, reference, destination):
     """Verify the actual on-disk contents. Never overwrite an installed copy."""
     if destination.exists() or destination.is_symlink():
         raise FileExistsError(destination)
@@ -55,9 +54,11 @@ def verify_disk_image(image, reference, label, destination):
     run("codesign", "--verify", "--deep", "--strict", destination)
     exe = destination / "Contents/MacOS/CCNN"
     cpus = set(subprocess.check_output(["lipo", "-archs", exe], text=True).split())
-    if cpus != ARCHS[label]:
+    if cpus != ARCHS:
         raise ValueError(f"Wrong architecture for {image.name}: {sorted(cpus)}")
-    if platform.machine() in cpus:
-        run(exe, "--check-worker", "--browsers", timeout=120)
-        print(image.name, "offline checks passed on", platform.machine(), flush=True)
+    if platform.machine() not in cpus:
+        raise ValueError("No native slice for this Mac")
+    run(exe, "--check-worker", "--browsers", timeout=120, env=dict(os.environ, CIALLO_CHECK_DEBUG="1"))
+    run(exe, "--check-scheduler", timeout=120)
+    print(image.name, "offline checks passed on", platform.machine(), flush=True)
     print(image.name, "verified after copy and eject", flush=True)

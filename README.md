@@ -62,35 +62,20 @@ Ciallo 是一款在 Mac 本地运行的实验室组会助手。学期初设好�
 
 ## 下载与安装
 
-适用于 **macOS 14 及以上**。在苹果菜单中打开「关于本机」，查看「芯片」或「处理器」，选择下方一个 DMG 即可。三个版本功能相同，均使用 macOS 自带的 WebKit，无需另装 Python 或浏览器。
+**[下载 Ciallo v1.1.0 · Mac 通用版 DMG](https://github.com/songfei-psy/Ciallo/releases/download/v1.1.0/Ciallo-Mac-1.1.0-Universal.dmg)**　约 26 MB
 
-| 你的 Mac | 下载 DMG · v1.1.0 | 大小 |
-| :--- | :--- | ---: |
-| Apple M 系列芯片 | **[Apple 芯片版（Apple Silicon）](https://github.com/songfei-psy/Ciallo/releases/download/v1.1.0/Ciallo-Mac-1.1.0-AppleSilicon.dmg)** | 约 15 MB |
-| Intel 处理器 | **[Intel 版](https://github.com/songfei-psy/Ciallo/releases/download/v1.1.0/Ciallo-Mac-1.1.0-Intel.dmg)** | 约 15 MB |
-| 不确定芯片，或想把同一文件发给不同机型的同学 | **[通用版（Universal）](https://github.com/songfei-psy/Ciallo/releases/download/v1.1.0/Ciallo-Mac-1.1.0-Universal.dmg)** | 约 23 MB |
+适用于 **macOS 14 及以上**。同一个安装包支持 Apple 芯片和 Intel 处理器。Ciallo 使用 macOS 自带的 WebKit，无需另装 Python 或浏览器。
 
-### 拖放安装
+1. 升级前先退出旧版 Ciallo，双击下载的 DMG。
+2. 将 **Ciallo** 拖到 **Applications（应用程序）**。升级时按提示选择「替换」。
+3. 推出磁盘镜像，从「应用程序」打开 Ciallo。首次使用校内服务时，到「设置 → 登录与资料」登录。
 
-1. 双击下载的 `.dmg` 文件。升级前请先退出旧版 Ciallo。
-2. 将 **Ciallo** 拖到镜像窗口里的 **Applications（应用程序）** 文件夹。如果已安装旧版，按提示选择「替换」。
-3. 等待复制完成，推出磁盘镜像。从访达的「应用程序」打开 Ciallo。
-
-升级会沿用旧版的排期链接、预约记录和后台计划。首次使用校内服务时，请到「设置 → 登录与资料」重新登录。
-
-应用和安装包未使用 Apple Developer ID 签名，也未经 Apple 公证。请核对 [DMG 的 SHA-256 校验值](https://github.com/songfei-psy/Ciallo/releases/download/v1.1.0/SHA256SUMS-DMG.txt)，并遵循设备的安全策略。如遇安全提示，请参阅 [Apple 官方说明](https://support.apple.com/zh-cn/102445)。
-
-<details>
-<summary>备用下载 · 使用 macOS 安装器（PKG）</summary>
-
-需要用 macOS 安装器时，可选择 [Apple 芯片版 PKG](https://github.com/songfei-psy/Ciallo/releases/download/v1.1.0/Ciallo-Mac-1.1.0-AppleSilicon.pkg)、[Intel 版 PKG](https://github.com/songfei-psy/Ciallo/releases/download/v1.1.0/Ciallo-Mac-1.1.0-Intel.pkg) 或 [通用版 PKG](https://github.com/songfei-psy/Ciallo/releases/download/v1.1.0/Ciallo-Mac-1.1.0-Universal.pkg)。核对 [PKG 的 SHA-256 校验值](https://github.com/songfei-psy/Ciallo/releases/download/v1.1.0/SHA256SUMS.txt) 后双击文件，按系统提示完成安装。DMG 和 PKG 二选一即可。
-
-</details>
+升级会沿用旧版的排期链接、预约记录和后台计划。应用未使用 Apple Developer ID 签名，也未经 Apple 公证。请核对 [SHA-256 校验文件](https://github.com/songfei-psy/Ciallo/releases/download/v1.1.0/SHA256SUMS.txt)，并遵循设备的安全策略。如遇安全提示，请参阅 [Apple 官方说明](https://support.apple.com/zh-cn/102445)。
 
 <details>
 <summary>如何校验安装包和升级旧版？</summary>
 
-在下载目录打开终端，执行 `shasum -a 256 Ciallo-Mac-1.1.0-AppleSilicon.dmg`，其他版本请换成实际文件名。在对应格式的校验文件里找到同名文件，比对两处 SHA-256 值。若不一致，请停止安装。
+把 DMG 和 `SHA256SUMS.txt` 放在同一目录，在该目录打开终端，执行 `shasum -a 256 -c SHA256SUMS.txt`。如果结果不是 `OK`，请停止安装并重新下载。
 
 完成安装后，从「应用程序」打开一次 Ciallo。此版沿用原计划和文档设置。如果看到后台读取规则的更新提示，请在「设置 → 通知与文献」中点击「同步读取规则」。
 
