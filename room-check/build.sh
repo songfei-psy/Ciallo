@@ -32,7 +32,7 @@ python3 -u test.py "$OUT/Fixture.app/Contents/MacOS/RoomCheck"
 build 'Ciallo Room Check' production
 app="$OUT/Ciallo Room Check.app"
 bin="$app/Contents/MacOS/RoomCheck"
-xcrun lipo -verify_arch arm64 x86_64 "$bin"
+xcrun lipo "$bin" -verify_arch arm64 x86_64
 python3 -u test.py "$bin" --anonymous
 mkdir "$OUT/image"
 ditto "$app" "$OUT/image/Ciallo Room Check.app"

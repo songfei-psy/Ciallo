@@ -50,6 +50,11 @@ def calendar(case):
     document.addEventListener('click', e=>{if(e.target.closest('.event-box,.cal-day-box'))fetch('/forbidden')});
     </script>""".replace('BODY',json.dumps(body))
 class Handler(BaseHTTPRequestHandler):
+    def handle_one_request(self):
+        # WKWebView may drop an unused, speculative loopback connection at teardown.
+        try: super().handle_one_request()
+        except ConnectionResetError:
+            if getattr(self, "raw_requestline", b""): raise
     def log_message(self,*args): pass
     def do_POST(self):
         violations.append('post');self.send_error(405)
@@ -65,6 +70,8 @@ class Handler(BaseHTTPRequestHandler):
         elif q=={'co':['res'],'ac':['status']}:
             counts['status']+=1
             page=directory if authenticated else '<input type="password">'
+            if scenario=='interface' and not authenticated:
+                page+='<script>setTimeout(()=>location.href="?fixture=keep",1800)</script>' 
         elif q=={'co':['res'],'ac':['view'],'resid':['71']} and authenticated:
             counts['week']+=1
             page=calendar(scenario)
@@ -95,6 +102,9 @@ with ThreadingHTTPServer(('127.0.0.1',18726),Handler) as server:
     outcome=invoke('--silent')
     assert outcome in ['LOGIN|SILENT','MATCH|SILENT']
     print('SESSION_ONLY_NEW_PROCESS',outcome,flush=True)
+    assert invoke('--clean')=='CLEARED'
+    scenario='interface'
+    assert invoke('--ui-fixture')=='OK'
     assert invoke('--clean')=='CLEARED'
     server.shutdown()
 assert not violations,violations

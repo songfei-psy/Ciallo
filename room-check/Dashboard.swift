@@ -84,6 +84,19 @@ func nextWednesday()->String {
         window.center();window.makeKeyAndOrderFront(nil)
         window.makeFirstResponder(nil)
         NSApp.activate(ignoringOtherApps:true)
+        #if FIXTURE
+        if CommandLine.arguments.contains("--ui-fixture") {
+            day.stringValue="2030-04-10";room.stringValue="4057";topic.stringValue="Demo"
+            Task { @MainActor in
+                await self.execute(true)
+                let exact = self.report.contains("NEW · MATCH · MATCH · MATCH · SILENT") &&
+                    self.report.components(separatedBy:"MATCH · SILENT").count==4 &&
+                    !self.report.contains("VISIBLE")
+                print(exact ? "OK":"FAILED")
+                exit(exact ? 0:1)
+            }
+        }
+        #endif
     }
     func setBusy(_ value:Bool){
         running=value
